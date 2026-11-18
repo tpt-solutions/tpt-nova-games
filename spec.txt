@@ -1,0 +1,649 @@
+Design Spec 03 — tpt-nova-games
+Project: tpt-nova-games
+Role: Game-specific runtime extensions for tpt-nova
+Layer: Layer 5 (Domain Extension)
+License: MIT
+Dependency policy: No Apache-only dependencies
+Status: Draft v0.1
+Primary target: Linux-first, cross-platform by construction
+1. Summary
+tpt-nova-games is the game domain extension for tpt-nova.
+While tpt-nova is a general-purpose real-time simulation engine, tpt-nova-games provides the specific components, systems, drivers, and conventions needed to build interactive games.
+It is not a game engine. It is a game domain library that extends the Nova runtime with game-specific semantics.
+What It Provides
+Input handling (keyboard, mouse, gamepad, touch)
+Audio spatialization and playback
+Animation systems (skeletal, morph targets, procedural)
+UI/HUD rendering and interaction
+Game-specific components (health, inventory, quest state)
+Multiplayer networking conventions
+Camera systems
+Physics game conventions (character controllers, triggers)
+Game loop patterns (fixed timestep, interpolation)
+What It Does NOT Provide
+Asset pipeline (that's tpt-vectis)
+Rendering backend (that's tpt-nova core)
+Physics engine (that's tpt-kinetix)
+AI runtime (that's tpt-anima)
+Editor tooling (that's tpt-vectis or future tpt-vectis-studio)
+2. Naming Rule
+Every crate in the tpt-nova-games workspace must start with:
+tpt-nova-games-
+Except the root facade crate:
+tpt-nova-games
+
+Valid examples:
+tpt-nova-games
+tpt-nova-games-input
+tpt-nova-games-audio
+tpt-nova-games-animation
+tpt-nova-games-ui
+tpt-nova-games-camera
+tpt-nova-games-character
+tpt-nova-games-multiplayer
+tpt-nova-games-loop
+
+Invalid examples:
+nova-games-input
+games-input
+tpt-games-input
+tpt-nova-input
+
+3. Architectural Position
+tpt-vectis (toolchain)
+  ↓ builds assets/drivers for
+tpt-nova (core runtime)
+  ↓ extended by
+tpt-nova-games (THIS REPO)
+  ↓ used by
+  game applications
+
+Dependency Direction
+tpt-nova-games DEPENDS ON:
+  - tpt-nova (core ECS, scheduler, rendering abstraction)
+  - tpt-kinetix (physics)
+  - tpt-media (audio codecs)
+  - tpt-math (vectors, quaternions, transforms)
+
+tpt-nova-games DOES NOT DEPEND ON:
+  - tpt-vectis (build-time only)
+  - tpt-nova-sim (sibling domain)
+  - tpt-nova-viz (sibling domain)
+
+4. Core Subsystems
+4.1. tpt-nova-games-input
+Unified input abstraction layer.
+Components
+pub struct KeyboardState {
+    pub keys: HashSet<KeyCode>,
+    pub modifiers: ModifierState,
+}
+
+pub struct MouseState {
+    pub position: Vec2,
+    pub delta: Vec2,
+    pub buttons: HashSet<MouseButton>,
+    pub scroll: Vec2,
+}
+
+pub struct GamepadState {
+    pub id: GamepadId,
+    pub buttons: HashSet<GamepadButton>,
+    pub axes: [f32; 8],
+    pub triggers: [f32; 2],
+}
+
+pub struct TouchState {
+    pub touches: Vec<TouchPoint>,
+}
+
+Systems
+input_poll_system — reads platform input, updates state components
+input_map_system — translates raw input to game actions via configurable mappings
+input_buffer_system — maintains input history for replay and rollback
+Drivers
+keyboard_driver — hot-swappable keyboard handling logic
+mouse_driver — hot-swappable mouse sensitivity, inversion, acceleration
+gamepad_driver — hot-swappable gamepad deadzone, curve, rumble
+Features
+Action-based input mapping (not key-based)
+Input buffering for frame-perfect timing
+Input replay for deterministic testing
+Hot-reloadable input mappings
+Multi-device support (multiple gamepads)
+4.2. tpt-nova-games-audio
+Spatial audio system.
+Components
+pub struct AudioListener {
+    pub position: Vec3,
+    pub velocity: Vec3,
+    pub orientation: (Vec3, Vec3), // forward, up
+    pub volume: f32,
+}
+
+pub struct AudioSource {
+    pub clip: AudioClipId,
+    pub position: Vec3,
+    pub velocity: Vec3,
+    pub volume: f32,
+    pub pitch: f32,
+    pub looping: bool,
+    pub spatial: bool,
+    pub min_distance: f32,
+    pub max_distance: f32,
+    pub state: AudioPlaybackState,
+}
+
+pub struct AudioClip {
+    pub data: Arc<AudioBuffer>,
+    pub sample_rate: u32,
+    pub channels: u8,
+    pub duration: Duration,
+}
+
+Systems
+audio_listener_update_system — syncs listener with camera/entity
+audio_source_update_system — updates source positions, handles state transitions
+audio_mix_system — applies 3D spatialization, attenuation, doppler
+audio_stream_system — streams audio data to backend
+Drivers
+audio_spatialization_driver — hot-swappable 3D audio algorithm (HRTF, panning, etc.)
+audio_attenuation_driver — hot-swappable distance attenuation curve
+audio_mixer_driver — hot-swappable mixing logic
+Features
+3D spatial audio with distance attenuation
+Doppler effect
+Audio occlusion (optional, via physics queries)
+Streaming audio for large files
+Audio zones (reverb, filtering)
+Hot-reloadable audio clips
+4.3. tpt-nova-games-animation
+Skeletal and procedural animation.
+Components
+pub struct Skeleton {
+    pub bones: Vec<Bone>,
+    pub inverse_bind_matrices: Vec<Mat4>,
+}
+
+pub struct AnimationClip {
+    pub duration: Duration,
+    pub channels: Vec<AnimationChannel>,
+}
+
+pub struct AnimationChannel {
+    pub bone_index: u32,
+    pub property: AnimationProperty, // Translation, Rotation, Scale
+    pub keyframes: Vec<Keyframe>,
+    pub interpolation: InterpolationMode,
+}
+
+pub struct AnimationState {
+    pub clip: AnimationClipId,
+    pub time: f32,
+    pub speed: f32,
+    pub looping: bool,
+    pub weight: f32,
+}
+
+pub struct AnimationController {
+    pub states: Vec<AnimationState>,
+    pub blend_mode: BlendMode,
+}
+
+Systems
+animation_update_system — advances animation time, handles looping
+animation_blend_system — blends multiple animation states
+skeleton_update_system — computes final bone transforms
+animation_event_system — fires events at keyframe timestamps
+Drivers
+animation_blend_driver — hot-swappable blend algorithm (linear, additive, etc.)
+animation_interpolation_driver — hot-swappable interpolation (step, linear, cubic)
+ik_solver_driver — hot-swappable inverse kinematics solver
+Features
+Skeletal animation with bone hierarchies
+Animation blending and layering
+Procedural animation (IK, look-at, aim)
+Animation events (footsteps, sound cues)
+Morph targets (blend shapes)
+Hot-reloadable animation clips
+4.4. tpt-nova-games-ui
+Immediate-mode and retained-mode UI.
+Components
+
+pub struct UiCanvas {
+    pub size: Vec2,
+    pub scale: f32,
+    pub layers: Vec<UiLayer>,
+}
+
+pub struct UiElement {
+    pub id: UiElementId,
+    pub parent: Option<UiElementId>,
+    pub transform: UiTransform,
+    pub style: UiStyle,
+    pub content: UiContent,
+    pub interaction: UiInteraction,
+}
+
+pub struct UiStyle {
+    pub background: Option<Color>,
+    pub border: Option<Border>,
+    pub padding: EdgeInsets,
+    pub margin: EdgeInsets,
+    pub font: Option<FontId>,
+    pub text_color: Color,
+    pub text_size: f32,
+}
+
+pub enum UiContent {
+    Text(String),
+    Image(ImageId),
+    Button { label: String },
+    Slider { value: f32, min: f32, max: f32 },
+    Checkbox { checked: bool },
+    Input { text: String },
+}
+
+Systems
+ui_layout_system — computes element positions and sizes
+ui_render_system — renders UI elements
+ui_interaction_system — handles hover, click, drag, focus
+ui_event_system — dispatches UI events to game logic
+Drivers
+ui_layout_driver — hot-swappable layout algorithm (flexbox, grid, etc.)
+ui_render_driver — hot-swappable rendering backend (immediate, batched, etc.)
+ui_theme_driver — hot-swappable theme/styling logic
+Features
+Declarative UI definition
+Flexible layout system
+Input handling (mouse, keyboard, gamepad, touch)
+Theming and styling
+Accessibility (focus navigation, screen reader support)
+Hot-reloadable UI definitions
+4.5. tpt-nova-games-camera
+Camera systems for 2D and 3D games.
+Components
+
+pub struct Camera {
+    pub projection: Projection,
+    pub transform: Transform,
+    pub viewport: Viewport,
+    pub clear_color: Color,
+    pub active: bool,
+}
+
+pub enum Projection {
+    Perspective { fov: f32, aspect: f32, near: f32, far: f32 },
+    Orthographic { left: f32, right: f32, bottom: f32, top: f32, near: f32, far: f32 },
+}
+
+pub struct CameraController {
+    pub mode: CameraMode,
+    pub target: Option<Entity>,
+    pub offset: Vec3,
+    pub smoothing: f32,
+}
+
+pub enum CameraMode {
+    Free,
+    Follow,
+    Orbit,
+    FirstPerson,
+    ThirdPerson,
+    TopDown,
+    SideScroller,
+}
+
+
+Systems
+camera_update_system — updates camera transform based on controller
+camera_projection_system — computes projection matrix
+camera_viewport_system — handles viewport resizing
+Drivers
+camera_controller_driver — hot-swappable camera behavior (follow logic, smoothing, collision)
+camera_shake_driver — hot-swappable screen shake algorithm
+Features
+Multiple camera modes
+Smooth following with configurable damping
+Camera collision (avoid clipping through walls)
+Screen shake
+Camera transitions (cut, fade, blend)
+Split-screen support
+4.6. tpt-nova-games-character
+Character controller and game-specific physics conventions.
+Components
+
+pub struct CharacterController {
+    pub shape: CharacterShape,
+    pub position: Vec3,
+    pub velocity: Vec3,
+    pub grounded: bool,
+    pub jump_count: u32,
+    pub max_jumps: u32,
+    pub move_speed: f32,
+    pub jump_speed: f32,
+    pub gravity_scale: f32,
+}
+
+pub enum CharacterShape {
+    Capsule { radius: f32, height: f32 },
+    Box { half_extents: Vec3 },
+}
+
+pub struct Health {
+    pub current: f32,
+    pub max: f32,
+    pub regeneration: f32,
+}
+
+pub struct Damage {
+    pub amount: f32,
+    pub kind: DamageKind,
+    pub source: Option<Entity>,
+}
+
+pub struct Inventory {
+    pub items: Vec<InventoryItem>,
+    pub max_slots: u32,
+}
+
+Systems
+character_move_system — handles movement input, applies velocity
+character_jump_system — handles jumping logic
+character_ground_check_system — detects ground contact
+health_update_system — applies regeneration, handles death
+damage_apply_system — processes damage events
+Drivers
+character_controller_driver — hot-swappable movement logic (platformer, FPS, top-down)
+character_collision_driver — hot-swappable collision response
+health_system_driver — hot-swappable health/damage logic
+Features
+Character controller with ground detection
+Multi-jump support
+Slope handling
+Push/pull interactions
+Health, damage, death
+Inventory system
+Item pickup/drop
+4.7. tpt-nova-games-multiplayer
+Networking conventions for multiplayer games.
+Components
+
+pub struct NetworkEntity {
+    pub id: NetworkId,
+    pub owner: PeerId,
+    pub replication: ReplicationMode,
+}
+
+pub enum ReplicationMode {
+    Authoritative,
+    Predicted,
+    Interpolated,
+    None,
+}
+
+pub struct NetworkState {
+    pub tick: u64,
+    pub entities: Vec<EntityState>,
+}
+
+pub struct NetworkInput {
+    pub tick: u64,
+    pub actions: Vec<GameAction>,
+}
+
+Systems
+network_send_system — serializes and sends entity state
+network_receive_system — receives and deserializes remote state
+network_predict_system — applies client-side prediction
+network_interpolate_system — interpolates between received states
+network_reconcile_system — reconciles prediction with server state
+Drivers
+network_replication_driver — hot-swappable replication strategy
+network_prediction_driver — hot-swappable prediction/reconciliation logic
+network_interpolation_driver — hot-swappable interpolation algorithm
+Features
+Client-server architecture
+Entity replication
+Client-side prediction
+Server reconciliation
+Entity interpolation
+Lag compensation
+Interest management (optional)
+4.8. tpt-nova-games-loop
+Game loop patterns and timing.
+Components
+
+pub struct GameLoop {
+    pub mode: LoopMode,
+    pub fixed_timestep: Duration,
+    pub max_frame_time: Duration,
+    pub accumulator: Duration,
+}
+
+pub enum LoopMode {
+    Variable,
+    Fixed { timestep: Duration },
+    SemiFixed { max_timestep: Duration },
+}
+
+pub struct Time {
+    pub delta: Duration,
+    pub fixed_delta: Duration,
+    pub elapsed: Duration,
+    pub scale: f32,
+}
+
+Systems
+game_loop_system — manages frame timing, fixed vs variable updates
+time_update_system — updates time components, applies time scale
+Drivers
+game_loop_driver — hot-swappable loop logic (pause, slow-motion, speed-up)
+time_scale_driver — hot-swappable time scaling logic
+Features
+Fixed timestep for physics
+Variable timestep for rendering
+Interpolation between physics steps
+Time scaling (slow-motion, fast-forward)
+Pause/resume
+Frame rate limiting
+5. Integration with tpt-nova-drivers
+Every subsystem in tpt-nova-games exposes hot-swappable drivers.
+Example: Character Controller
+
+// Default driver
+pub struct DefaultCharacterControllerDriver;
+
+impl Driver for DefaultCharacterControllerDriver {
+    type Component = CharacterController;
+    
+    fn update(&self, ctx: &DriverContext, controller: &mut CharacterController, dt: Duration) {
+        // Platformer-style movement
+        let input = ctx.read::<InputState>();
+        controller.velocity.x = input.horizontal * controller.move_speed;
+        
+        if input.jump_pressed && controller.jump_count < controller.max_jumps {
+            controller.velocity.y = controller.jump_speed;
+            controller.jump_count += 1;
+        }
+        
+        controller.velocity.y += ctx.gravity() * controller.gravity_scale * dt.as_secs_f32();
+    }
+}
+
+// Hot-swap to FPS-style driver at runtime
+pub struct FpsCharacterControllerDriver;
+
+impl Driver for FpsCharacterControllerDriver {
+    type Component = CharacterController;
+    
+    fn update(&self, ctx: &DriverContext, controller: &mut CharacterController, dt: Duration) {
+        // FPS-style movement with no gravity, free-flight
+        let input = ctx.read::<InputState>();
+        let forward = ctx.read::<Camera>().forward();
+        let right = ctx.read::<Camera>().right();
+        
+        controller.velocity = (forward * input.vertical + right * input.horizontal) * controller.move_speed;
+    }
+}
+
+Driver Registry
+
+// Register drivers at startup
+world.register_driver(DefaultCharacterControllerDriver);
+world.register_driver(FpsCharacterControllerDriver);
+
+// Hot-swap at runtime
+world.swap_driver::<CharacterController>(FpsCharacterControllerDriver);
+
+6. Domain Manifest
+tpt-nova-games provides a Vectis domain manifest:
+
+# vectis-domain.toml
+
+[domain]
+name = "games"
+crate = "tpt-nova-games"
+version = "0.1.0"
+
+[schemas]
+components = "schemas/components.nova.json"
+events = "schemas/events.nova.json"
+
+[drivers]
+directory = "drivers"
+
+[assets]
+importers = ["texture", "audio", "animation", "font", "scene"]
+
+[compatibility]
+nova = ">=0.4.0,<0.6.0"
+
+This allows tpt-vectis to build game-specific assets and drivers without hardcoding game knowledge.
+7. Example Game Structure
+A game built with tpt-nova-games:
+
+my-game/
+  Cargo.toml
+  vectis.toml
+  
+  assets/
+    textures/
+    audio/
+    models/
+    animations/
+    ui/
+  
+  drivers/
+    character_controller.rs
+    camera_controller.rs
+  
+  src/
+    main.rs
+    systems/
+      player.rs
+      enemy.rs
+      combat.rs
+  
+  schemas/
+    components.nova.json
+    events.nova.json
+
+main.rs
+use tpt_nova::prelude::*;
+use tpt_nova_games::prelude::*;
+
+fn main() {
+    let mut app = App::new();
+    
+    // Add core Nova plugins
+    app.add_plugin(RenderPlugin);
+    app.add_plugin(PhysicsPlugin);
+    
+    // Add game domain plugins
+    app.add_plugin(InputPlugin);
+    app.add_plugin(AudioPlugin);
+    app.add_plugin(AnimationPlugin);
+    app.add_plugin(CameraPlugin);
+    app.add_plugin(CharacterPlugin);
+    app.add_plugin(UiPlugin);
+    
+    // Add game-specific systems
+    app.add_system(player_movement_system);
+    app.add_system(enemy_ai_system);
+    app.add_system(combat_system);
+    
+    // Run
+    app.run();
+}
+
+8. Strict Dependency Policy
+License: MIT only
+Allowed: MIT, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, BSL-1.0
+Banned: Apache-2.0 (unless dual-licensed with MIT), GPL-, AGPL-, LGPL-, MPL-, SSPL, BSL
+Input Backend
+Linux: evdev (MIT)
+Cross-platform: gilrs (MIT/Apache-2.0, use MIT)
+Audio Backend
+Linux: alsa (MIT/Apache-2.0, use MIT)
+Cross-platform: cpal (MIT/Apache-2.0, use MIT)
+UI Backend
+egui (MIT/Apache-2.0, use MIT) or custom immediate-mode UI
+9. Progress Tracking
+# tpt-nova-games Progress
+
+## [ ] Layer 1: Core Input
+- [ ] Keyboard, mouse, gamepad state components
+- [ ] Input polling systems
+- [ ] Action-based input mapping
+- [ ] Input buffer for replay
+
+## [ ] Layer 2: Audio
+- [ ] Audio listener and source components
+- [ ] 3D spatialization system
+- [ ] Audio streaming
+- [ ] Hot-swappable spatialization driver
+
+## [ ] Layer 3: Animation
+- [ ] Skeleton and animation clip components
+- [ ] Animation blending system
+- [ ] Skeletal update system
+- [ ] Animation events
+
+## [ ] Layer 4: UI
+- [ ] UI canvas and element components
+- [ ] Layout system
+- [ ] Interaction system
+- [ ] Hot-swappable layout driver
+
+## [ ] Layer 5: Camera
+- [ ] Camera component with projection
+- [ ] Camera controller modes
+- [ ] Camera collision
+- [ ] Screen shake
+
+## [ ] Layer 6: Character
+- [ ] Character controller component
+- [ ] Movement and jump systems
+- [ ] Health and damage
+- [ ] Hot-swappable controller driver
+
+## [ ] Layer 7: Multiplayer
+- [ ] Network entity replication
+- [ ] Client-side prediction
+- [ ] Server reconciliation
+- [ ] Interpolation
+
+## [ ] Layer 8: Game Loop
+- [ ] Fixed timestep loop
+- [ ] Time scaling
+- [ ] Pause/resume
+
+10. Success Criteria
+tpt-nova-games is successful when:
+A basic 3D game can be built using only tpt-nova + tpt-nova-games.
+Input, audio, animation, UI, camera, and character systems work out-of-the-box.
+All major subsystems expose hot-swappable drivers via tpt-nova-drivers.
+The crate integrates cleanly with tpt-vectis for asset building.
+The dependency graph passes the no-Apache-only policy.
+Games built with tpt-nova-games run at 60+ FPS on modest Linux hardware.

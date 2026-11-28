@@ -1,0 +1,10 @@
+[package]
+name = "tpt-nova-games-drivers"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Hot-swappable driver registry for tpt-nova-games (local shim for tpt-nova-drivers)"
+
+[dependencies]

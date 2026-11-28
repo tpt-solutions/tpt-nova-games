@@ -1,0 +1,10 @@
+[package]
+name = "tpt-nova-games-math"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Shared math, colour and RNG primitives for tpt-nova-games"
+
+[dependencies]

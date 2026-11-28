@@ -17,6 +17,11 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+      - name: Check out tpt-nova (path dependency of the nova feature)
+        uses: actions/checkout@v4
+        with:
+          repository: tpt-solutions/tpt-nova
+          path: ../tpt-nova
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -29,6 +34,13 @@ jobs:
         run: cargo test --workspace
       - name: Audio output backend (NullBackend, no hardware)
         run: cargo test -p tpt-nova-games-audio --features audio-out
+      - name: Nova feature (tests and basic 3D example)
+        run: |
+          cargo test --workspace --features nova
+          cargo run --example basic_3d --features nova
+      - name: Render feature compiles (Windows only; needs a GPU to run render_3d)
+        if: matrix.os == 'windows-latest'
+        run: cargo check --features render
       - name: Example
         run: cargo run --example headless_sim
       - name: Naming rule
@@ -39,6 +51,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check out tpt-nova (path dependency of the nova feature)
+        uses: actions/checkout@v4
+        with:
+          repository: tpt-solutions/tpt-nova
+          path: ../tpt-nova
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check licenses

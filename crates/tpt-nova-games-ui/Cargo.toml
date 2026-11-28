@@ -1,0 +1,12 @@
+[package]
+name = "tpt-nova-games-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Retained-mode UI tree, layout, interaction, theming and declarative definitions for tpt-nova-games"
+
+[dependencies]
+tpt-nova-games-math = { path = "../tpt-nova-games-math" }
+tpt-nova-games-drivers = { path = "../tpt-nova-games-drivers" }

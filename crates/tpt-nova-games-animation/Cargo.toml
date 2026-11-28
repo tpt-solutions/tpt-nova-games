@@ -1,0 +1,12 @@
+[package]
+name = "tpt-nova-games-animation"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Skeletal and procedural animation, blending, events and morph targets for tpt-nova-games"
+
+[dependencies]
+tpt-nova-games-math = { path = "../tpt-nova-games-math" }
+tpt-nova-games-drivers = { path = "../tpt-nova-games-drivers" }

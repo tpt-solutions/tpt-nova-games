@@ -1,0 +1,18 @@
+[package]
+name = "tpt-nova-games-input"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Action-based input, buffering, replay and hot-reloadable mappings for tpt-nova-games"
+
+[features]
+default = []
+# Gamepad backend on gilrs (MIT option of its MIT/Apache-2.0 licence). Needs libudev on Linux.
+gilrs = ["dep:gilrs"]
+
+[dependencies]
+gilrs = { version = "0.11", optional = true }
+tpt-nova-games-math = { path = "../tpt-nova-games-math" }
+tpt-nova-games-drivers = { path = "../tpt-nova-games-drivers" }

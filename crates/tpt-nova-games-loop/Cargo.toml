@@ -1,0 +1,11 @@
+[package]
+name = "tpt-nova-games-loop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Game loop timing for tpt-nova-games: fixed/variable stepping, pause, time scale"
+
+[dependencies]
+tpt-nova-games-drivers = { path = "../tpt-nova-games-drivers" }

@@ -1,0 +1,12 @@
+[package]
+name = "tpt-nova-games-camera"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Camera modes, damping, collision, shake, transitions and split-screen for tpt-nova-games"
+
+[dependencies]
+tpt-nova-games-math = { path = "../tpt-nova-games-math" }
+tpt-nova-games-drivers = { path = "../tpt-nova-games-drivers" }

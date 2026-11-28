@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tpt-nova-games/events.nova.json",
+  "title": "tpt-nova-games event schemas",
+  "description": "Serialized event payloads emitted by tpt-nova-games systems.",
+  "$defs": {
+    "Damage": {
+      "type": "object",
+      "required": ["amount", "kind"],
+      "properties": {
+        "amount": { "type": "number", "minimum": 0 },
+        "kind": { "enum": ["Physical", "Fire", "Cold", "Poison", "Fall"] },
+        "source": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    "Death": {
+      "type": "object",
+      "required": ["killer"],
+      "properties": {
+        "killer": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    "TriggerEvents": {
+      "type": "object",
+      "required": ["entered", "exited"],
+      "properties": {
+        "entered": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+        "exited": { "type": "array", "items": { "type": "integer", "minimum": 0 } }
+      }
+    },
+    "AnimationEvent": {
+      "type": "object",
+      "required": ["name", "time"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "time": { "type": "number", "minimum": 0 }
+      }
+    },
+    "UiEvent": {
+      "type": "object",
+      "required": ["element", "kind"],
+      "properties": {
+        "element": { "type": "integer", "minimum": 0 },
+        "kind": {
+          "oneOf": [
+            { "enum": ["HoverEnter", "HoverExit", "Focus", "Blur", "Press"] },
+            {
+              "type": "object",
+              "required": ["Click"],
+              "properties": { "Click": { "type": ["string", "null"] } }
+            },
+            {
+              "type": "object",
+              "required": ["SliderChanged"],
+              "properties": { "SliderChanged": { "type": "number" } }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

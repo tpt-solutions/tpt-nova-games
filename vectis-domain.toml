@@ -1,0 +1,23 @@
+# Vectis domain manifest (spec 6). Lets tpt-vectis build games assets and drivers
+# without hardcoding game knowledge.
+
+[domain]
+name = "games"
+crate = "tpt-nova-games"
+version = "0.1.0"
+
+[schemas]
+components = "schemas/components.nova.json"
+events = "schemas/events.nova.json"
+
+[drivers]
+directory = "drivers"
+
+[assets]
+# Importers are declared but not implemented yet (TODO.md Phase 9). Populate when they land:
+# importers = ["texture", "audio", "animation", "font", "scene"]
+importers = []
+
+[compatibility]
+# Locked decision in TODO.md: target nova 0.1.x (spec's 0.4-0.6 range is a future target).
+nova = ">=0.1.0,<0.2.0"

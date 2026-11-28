@@ -1,0 +1,1360 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tpt-nova-games/components.nova.json",
+  "title": "tpt-nova-games component schemas",
+  "description": "Serialized shapes of game components. Field names match the Rust structs in tpt-nova-games-* crates.",
+  "$defs": {
+    "vec3": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "quat": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "transform": {
+      "type": "object",
+      "required": [
+        "translation",
+        "rotation",
+        "scale"
+      ],
+      "properties": {
+        "translation": {
+          "$ref": "#/$defs/vec3"
+        },
+        "rotation": {
+          "$ref": "#/$defs/quat"
+        },
+        "scale": {
+          "$ref": "#/$defs/vec3"
+        }
+      },
+      "additionalProperties": false
+    },
+    "CharacterController": {
+      "type": "object",
+      "required": [
+        "shape",
+        "position",
+        "velocity",
+        "max_jumps",
+        "move_speed",
+        "jump_speed",
+        "gravity_scale"
+      ],
+      "properties": {
+        "shape": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "Capsule"
+              ],
+              "properties": {
+                "Capsule": {
+                  "type": "object",
+                  "required": [
+                    "radius",
+                    "height"
+                  ],
+                  "properties": {
+                    "radius": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "height": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "Box"
+              ],
+              "properties": {
+                "Box": {
+                  "type": "object",
+                  "required": [
+                    "half_extents"
+                  ],
+                  "properties": {
+                    "half_extents": {
+                      "$ref": "#/$defs/vec3"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "position": {
+          "$ref": "#/$defs/vec3"
+        },
+        "velocity": {
+          "$ref": "#/$defs/vec3"
+        },
+        "grounded": {
+          "type": "boolean",
+          "default": false
+        },
+        "jump_count": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "max_jumps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "move_speed": {
+          "type": "number",
+          "minimum": 0
+        },
+        "jump_speed": {
+          "type": "number",
+          "minimum": 0
+        },
+        "gravity_scale": {
+          "type": "number"
+        },
+        "max_slope_deg": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 90,
+          "default": 45
+        }
+      }
+    },
+    "Health": {
+      "type": "object",
+      "required": [
+        "current",
+        "max"
+      ],
+      "properties": {
+        "current": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "regeneration": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0
+        }
+      }
+    },
+    "Inventory": {
+      "type": "object",
+      "required": [
+        "items",
+        "max_slots"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "count"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "max_slots": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "Camera": {
+      "type": "object",
+      "required": [
+        "projection",
+        "transform",
+        "viewport",
+        "clear_color",
+        "active"
+      ],
+      "properties": {
+        "projection": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "Perspective"
+              ],
+              "properties": {
+                "Perspective": {
+                  "type": "object",
+                  "required": [
+                    "fov",
+                    "aspect",
+                    "near",
+                    "far"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "Orthographic"
+              ],
+              "properties": {
+                "Orthographic": {
+                  "type": "object",
+                  "required": [
+                    "left",
+                    "right",
+                    "bottom",
+                    "top",
+                    "near",
+                    "far"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "transform": {
+          "$ref": "#/$defs/transform"
+        },
+        "viewport": {
+          "type": "object",
+          "required": [
+            "x",
+            "y",
+            "w",
+            "h"
+          ],
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "clear_color": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "active": {
+          "type": "boolean"
+        }
+      }
+    },
+    "CameraController": {
+      "type": "object",
+      "required": [
+        "mode",
+        "offset",
+        "smoothing"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "Free",
+            "Follow",
+            "Orbit",
+            "FirstPerson",
+            "ThirdPerson",
+            "TopDown",
+            "SideScroller"
+          ]
+        },
+        "offset": {
+          "$ref": "#/$defs/vec3"
+        },
+        "smoothing": {
+          "type": "number",
+          "minimum": 0
+        },
+        "yaw": {
+          "type": "number",
+          "default": 0
+        },
+        "pitch": {
+          "type": "number",
+          "default": 0
+        }
+      }
+    },
+    "AudioListener": {
+      "type": "object",
+      "required": [
+        "position",
+        "velocity",
+        "orientation",
+        "volume"
+      ],
+      "properties": {
+        "position": {
+          "$ref": "#/$defs/vec3"
+        },
+        "velocity": {
+          "$ref": "#/$defs/vec3"
+        },
+        "orientation": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/vec3"
+          },
+          "description": "[forward, up]"
+        },
+        "volume": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "AudioSource": {
+      "type": "object",
+      "required": [
+        "clip",
+        "position",
+        "velocity",
+        "volume",
+        "pitch",
+        "looping",
+        "spatial",
+        "min_distance",
+        "max_distance",
+        "state"
+      ],
+      "properties": {
+        "clip": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "position": {
+          "$ref": "#/$defs/vec3"
+        },
+        "velocity": {
+          "$ref": "#/$defs/vec3"
+        },
+        "volume": {
+          "type": "number",
+          "minimum": 0
+        },
+        "pitch": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "looping": {
+          "type": "boolean"
+        },
+        "spatial": {
+          "type": "boolean"
+        },
+        "min_distance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_distance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "state": {
+          "enum": [
+            "Stopped",
+            "Playing",
+            "Paused"
+          ]
+        },
+        "playhead": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0
+        }
+      }
+    },
+    "AnimationState": {
+      "type": "object",
+      "required": [
+        "clip",
+        "time",
+        "speed",
+        "looping",
+        "weight"
+      ],
+      "properties": {
+        "clip": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "time": {
+          "type": "number",
+          "minimum": 0
+        },
+        "speed": {
+          "type": "number"
+        },
+        "looping": {
+          "type": "boolean"
+        },
+        "weight": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "NetworkEntity": {
+      "type": "object",
+      "required": [
+        "id",
+        "owner",
+        "replication"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "owner": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "replication": {
+          "enum": [
+            "Authoritative",
+            "Predicted",
+            "Interpolated",
+            "None"
+          ]
+        }
+      }
+    },
+    "GameLoop": {
+      "type": "object",
+      "required": [
+        "mode",
+        "max_frame_time_ms"
+      ],
+      "properties": {
+        "mode": {
+          "oneOf": [
+            {
+              "const": "Variable"
+            },
+            {
+              "type": "object",
+              "required": [
+                "Fixed"
+              ],
+              "properties": {
+                "Fixed": {
+                  "type": "object",
+                  "required": [
+                    "timestep_ms"
+                  ],
+                  "properties": {
+                    "timestep_ms": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "SemiFixed"
+              ],
+              "properties": {
+                "SemiFixed": {
+                  "type": "object",
+                  "required": [
+                    "max_timestep_ms"
+                  ],
+                  "properties": {
+                    "max_timestep_ms": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "max_frame_time_ms": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "Trigger": {
+      "type": "object",
+      "required": [
+        "bounds"
+      ],
+      "properties": {
+        "bounds": {
+          "type": "object",
+          "required": [
+            "min",
+            "max"
+          ],
+          "properties": {
+            "min": {
+              "$ref": "#/$defs/vec3"
+            },
+            "max": {
+              "$ref": "#/$defs/vec3"
+            }
+          }
+        }
+      }
+    },
+    "QuestState": {
+      "type": "object",
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "Active"
+            ],
+            "properties": {
+              "Active": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          {
+            "const": "Completed"
+          }
+        ]
+      },
+      "description": "Map from quest name to its stage."
+    },
+    "AnimationController": {
+      "type": "object",
+      "required": [
+        "states",
+        "blend_mode"
+      ],
+      "properties": {
+        "states": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AnimationState"
+          }
+        },
+        "blend_mode": {
+          "enum": [
+            "Linear",
+            "Additive"
+          ]
+        }
+      }
+    },
+    "ScreenShake": {
+      "type": "object",
+      "required": [
+        "trauma",
+        "decay",
+        "max_offset"
+      ],
+      "properties": {
+        "trauma": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "decay": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_offset": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "NetworkState": {
+      "type": "object",
+      "required": [
+        "tick",
+        "entities"
+      ],
+      "properties": {
+        "tick": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "entities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "position",
+              "rotation",
+              "velocity"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "position": {
+                "$ref": "#/$defs/vec3"
+              },
+              "rotation": {
+                "$ref": "#/$defs/quat"
+              },
+              "velocity": {
+                "$ref": "#/$defs/vec3"
+              }
+            }
+          }
+        }
+      }
+    },
+    "vec2": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "mat4": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 16,
+      "maxItems": 16,
+      "description": "column-major"
+    },
+    "edge": {
+      "type": "object",
+      "required": [
+        "top",
+        "right",
+        "bottom",
+        "left"
+      ],
+      "properties": {
+        "top": {
+          "type": "number",
+          "minimum": 0
+        },
+        "right": {
+          "type": "number",
+          "minimum": 0
+        },
+        "bottom": {
+          "type": "number",
+          "minimum": 0
+        },
+        "left": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "KeyboardState": {
+      "type": "object",
+      "required": [
+        "keys",
+        "modifiers"
+      ],
+      "properties": {
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true,
+          "description": "KeyCode names"
+        },
+        "modifiers": {
+          "type": "object",
+          "required": [
+            "shift",
+            "control",
+            "alt",
+            "meta"
+          ],
+          "properties": {
+            "shift": {
+              "type": "boolean"
+            },
+            "control": {
+              "type": "boolean"
+            },
+            "alt": {
+              "type": "boolean"
+            },
+            "meta": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "MouseState": {
+      "type": "object",
+      "required": [
+        "position",
+        "delta",
+        "buttons",
+        "scroll"
+      ],
+      "properties": {
+        "position": {
+          "$ref": "#/$defs/vec2"
+        },
+        "delta": {
+          "$ref": "#/$defs/vec2"
+        },
+        "scroll": {
+          "$ref": "#/$defs/vec2"
+        },
+        "buttons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "GamepadState": {
+      "type": "object",
+      "required": [
+        "id",
+        "buttons",
+        "axes",
+        "triggers"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "buttons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "axes": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1
+          },
+          "minItems": 8,
+          "maxItems": 8
+        },
+        "triggers": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "TouchState": {
+      "type": "object",
+      "required": [
+        "touches"
+      ],
+      "properties": {
+        "touches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "position"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "position": {
+                "$ref": "#/$defs/vec2"
+              }
+            }
+          }
+        }
+      }
+    },
+    "AudioClip": {
+      "type": "object",
+      "required": [
+        "sample_rate",
+        "channels",
+        "duration_ms"
+      ],
+      "properties": {
+        "sample_rate": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "channels": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 255
+        },
+        "duration_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "source": {
+          "type": "string",
+          "description": "asset path; PCM is loaded separately"
+        }
+      }
+    },
+    "Skeleton": {
+      "type": "object",
+      "required": [
+        "bones",
+        "inverse_bind_matrices"
+      ],
+      "properties": {
+        "bones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "bind"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "parent": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "bind": {
+                "$ref": "#/$defs/transform"
+              }
+            }
+          }
+        },
+        "inverse_bind_matrices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mat4"
+          }
+        }
+      }
+    },
+    "AnimationChannel": {
+      "type": "object",
+      "required": [
+        "bone_index",
+        "property",
+        "keyframes",
+        "interpolation"
+      ],
+      "properties": {
+        "bone_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "property": {
+          "enum": [
+            "Translation",
+            "Rotation",
+            "Scale"
+          ]
+        },
+        "keyframes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "time",
+              "value"
+            ],
+            "properties": {
+              "time": {
+                "type": "number",
+                "minimum": 0
+              },
+              "value": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 4,
+                "maxItems": 4
+              }
+            }
+          }
+        },
+        "interpolation": {
+          "enum": [
+            "Step",
+            "Linear",
+            "Cubic"
+          ]
+        }
+      }
+    },
+    "AnimationClip": {
+      "type": "object",
+      "required": [
+        "duration",
+        "channels",
+        "events"
+      ],
+      "properties": {
+        "duration": {
+          "type": "number",
+          "minimum": 0
+        },
+        "channels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AnimationChannel"
+          }
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "time",
+              "name"
+            ],
+            "properties": {
+              "time": {
+                "type": "number",
+                "minimum": 0
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "UiCanvas": {
+      "type": "object",
+      "required": [
+        "size",
+        "scale",
+        "layers"
+      ],
+      "properties": {
+        "size": {
+          "$ref": "#/$defs/vec2"
+        },
+        "scale": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "z"
+            ],
+            "properties": {
+              "z": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "UiStyle": {
+      "type": "object",
+      "required": [
+        "padding",
+        "margin",
+        "text_color",
+        "text_size",
+        "layout",
+        "grow"
+      ],
+      "properties": {
+        "background": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "minItems": 4,
+              "maxItems": 4
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "text_color": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "text_size": {
+          "type": "number",
+          "minimum": 0
+        },
+        "padding": {
+          "$ref": "#/$defs/edge"
+        },
+        "margin": {
+          "$ref": "#/$defs/edge"
+        },
+        "layout": {
+          "oneOf": [
+            {
+              "enum": [
+                "Column",
+                "Row"
+              ]
+            },
+            {
+              "type": "object",
+              "required": [
+                "Grid"
+              ],
+              "properties": {
+                "Grid": {
+                  "type": "object",
+                  "required": [
+                    "columns"
+                  ],
+                  "properties": {
+                    "columns": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "grow": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "UiContent": {
+      "oneOf": [
+        {
+          "const": "None"
+        },
+        {
+          "type": "object",
+          "required": [
+            "Text"
+          ],
+          "properties": {
+            "Text": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Image"
+          ],
+          "properties": {
+            "Image": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Button"
+          ],
+          "properties": {
+            "Button": {
+              "type": "object",
+              "required": [
+                "label"
+              ],
+              "properties": {
+                "label": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Slider"
+          ],
+          "properties": {
+            "Slider": {
+              "type": "object",
+              "required": [
+                "value",
+                "min",
+                "max"
+              ],
+              "properties": {
+                "value": {
+                  "type": "number"
+                },
+                "min": {
+                  "type": "number"
+                },
+                "max": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Checkbox"
+          ],
+          "properties": {
+            "Checkbox": {
+              "type": "object",
+              "required": [
+                "checked"
+              ],
+              "properties": {
+                "checked": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "Input"
+          ],
+          "properties": {
+            "Input": {
+              "type": "object",
+              "required": [
+                "text"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "UiElement": {
+      "type": "object",
+      "required": [
+        "name",
+        "anchor",
+        "size",
+        "style",
+        "content",
+        "interaction"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parent": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "anchor": {
+          "enum": [
+            "Fill",
+            "TopLeft",
+            "TopCenter",
+            "TopRight",
+            "Center",
+            "BottomLeft",
+            "BottomCenter",
+            "BottomRight"
+          ]
+        },
+        "size": {
+          "$ref": "#/$defs/vec2"
+        },
+        "style": {
+          "$ref": "#/$defs/UiStyle"
+        },
+        "content": {
+          "$ref": "#/$defs/UiContent"
+        },
+        "interaction": {
+          "type": "object",
+          "required": [
+            "focusable",
+            "enabled"
+          ],
+          "properties": {
+            "focusable": {
+              "type": "boolean"
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "on_click": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "NetworkInput": {
+      "type": "object",
+      "required": [
+        "tick",
+        "actions",
+        "axis"
+      ],
+      "properties": {
+        "tick": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          }
+        },
+        "axis": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "Time": {
+      "type": "object",
+      "required": [
+        "delta_ms",
+        "fixed_delta_ms",
+        "elapsed_ms",
+        "scale"
+      ],
+      "properties": {
+        "delta_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fixed_delta_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "elapsed_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 8
+        }
+      }
+    }
+  }
+}

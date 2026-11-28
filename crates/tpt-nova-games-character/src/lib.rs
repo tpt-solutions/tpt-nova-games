@@ -4,6 +4,8 @@
 //! behaviour that is expected to vary by game (movement style, collision response, health rules)
 //! has a hot-swappable driver registered in a [`DriverRegistry`].
 
+#![warn(missing_docs)]
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
@@ -14,27 +16,49 @@ use tpt_nova_games_math::{Aabb, Vec3};
 pub type EntityId = u64;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
+/// The collision shape of a character.
 pub enum CharacterShape {
-    Capsule { radius: f32, height: f32 },
-    Box { half_extents: Vec3 },
+    /// A capsule with rounded ends.
+    Capsule {
+        /// Radius of the rounded ends and body.
+        radius: f32,
+        /// Total height, including the caps.
+        height: f32,
+    },
+    /// An axis-aligned box.
+    Box {
+        /// Half the size along each axis.
+        half_extents: Vec3,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// Movement state of a character: position, velocity and tuning.
 pub struct CharacterController {
+    /// Collision shape.
     pub shape: CharacterShape,
+    /// Position in world space.
     pub position: Vec3,
+    /// Velocity in world units per second.
     pub velocity: Vec3,
+    /// Whether the character is standing on walkable ground.
     pub grounded: bool,
+    /// Jumps used since the last landing.
     pub jump_count: u32,
+    /// Jumps allowed before landing again.
     pub max_jumps: u32,
+    /// Planar speed at full input.
     pub move_speed: f32,
+    /// Upward velocity at the start of a jump.
     pub jump_speed: f32,
+    /// Multiplier on world gravity.
     pub gravity_scale: f32,
     /// Steepest walkable slope, in degrees.
     pub max_slope_deg: f32,
 }
 
 impl CharacterController {
+    /// A character at the origin with default tuning.
     pub fn new(shape: CharacterShape) -> Self {
         Self {
             shape,
@@ -66,19 +90,24 @@ impl Default for Gravity {
 pub struct MoveInput {
     /// Desired planar direction, each component in [-1, 1].
     pub horizontal: f32,
+    /// Planar input on the z axis, in [-1, 1].
     pub vertical: f32,
+    /// True on the frame the jump button went down.
     pub jump_pressed: bool,
 }
 
 /// Result of a ground probe: height of the surface under the character and its normal.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GroundHit {
+    /// Height of the surface below the probe point.
     pub height: f32,
+    /// Surface normal; `Vec3::Y` is flat ground.
     pub normal: Vec3,
 }
 
 /// Probe the ground under `position`. Return `None` for no ground in range.
 pub trait GroundProbe {
+    /// Probe the ground under `position`. `None` means no ground is in range.
     fn probe(&self, position: Vec3) -> Option<GroundHit>;
 }
 
@@ -198,7 +227,9 @@ pub struct FpsFlightDriver;
 /// Camera basis used by [`FpsFlightDriver`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FlightBasis {
+    /// Forward direction, in world space.
     pub forward: Vec3,
+    /// Right direction, in world space.
     pub right: Vec3,
 }
 
@@ -247,24 +278,37 @@ pub fn character_controller_system(
 // ---------------------------------------------------------------------------
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+/// The type of damage. Resistances can depend on it.
 pub enum DamageKind {
+    /// Blunt or sharp damage.
     Physical,
+    /// Fire damage.
     Fire,
+    /// Cold damage.
     Cold,
+    /// Poison damage.
     Poison,
+    /// Damage from falling.
     Fall,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
+/// A damage event.
 pub struct Damage {
+    /// Raw damage before resistances.
     pub amount: f32,
+    /// What kind of damage this is.
     pub kind: DamageKind,
+    /// Who dealt the damage, if known.
     pub source: Option<EntityId>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
+/// Hit points and regeneration.
 pub struct Health {
+    /// Hit points left. Zero or less is dead.
     pub current: f32,
+    /// Maximum hit points.
     pub max: f32,
     /// Hit points regenerated per second.
     pub regeneration: f32,
@@ -275,13 +319,16 @@ pub struct Health {
 /// Emitted by [`damage_apply_system`] when a character's health reaches zero.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Death {
+    /// Entity credited with the kill, if known.
     pub killer: Option<EntityId>,
 }
 
 impl Health {
+    /// Full health for a character with `max` hit points and no regeneration.
     pub fn new(max: f32) -> Self {
         Self { current: max, max, regeneration: 0.0, regen_carry: 0.0 }
     }
+    /// Whether the character is dead.
     pub fn is_dead(&self) -> bool {
         self.current <= 0.0
     }
@@ -338,24 +385,34 @@ pub fn damage_apply_system(h: &mut Health, damage: Damage, resistance: f32) -> O
 // ---------------------------------------------------------------------------
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+/// A stack of one item kind.
 pub struct InventoryItem {
+    /// Item identifier.
     pub id: String,
+    /// How many are in the stack.
     pub count: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+/// A bag with a fixed number of slots.
 pub struct Inventory {
+    /// Stacks in slot order.
     pub items: Vec<InventoryItem>,
+    /// Number of slots.
     pub max_slots: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+/// Why an inventory operation failed.
 pub enum InventoryError {
+    /// No free slot for a new item kind.
     Full,
+    /// The slot index is out of range.
     NoSuchSlot,
 }
 
 impl Inventory {
+    /// An empty inventory with `max_slots` slots.
     pub fn new(max_slots: u32) -> Self {
         Self { items: Vec::new(), max_slots }
     }
@@ -389,17 +446,22 @@ impl Inventory {
 /// Volume that reports entities entering and leaving. Physics-free: the caller supplies positions.
 #[derive(Clone, Debug, Default)]
 pub struct Trigger {
+    /// Volume, or `None` for a trigger that never fires.
     pub bounds: Option<Aabb>,
     occupants: BTreeSet<EntityId>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+/// Entities that entered or left a trigger in one update.
 pub struct TriggerEvents {
+    /// Entities that entered during this update.
     pub entered: Vec<EntityId>,
+    /// Entities that left during this update.
     pub exited: Vec<EntityId>,
 }
 
 impl Trigger {
+    /// A trigger covering `bounds`.
     pub fn new(bounds: Aabb) -> Self {
         Self { bounds: Some(bounds), occupants: BTreeSet::new() }
     }
@@ -420,6 +482,7 @@ impl Trigger {
         TriggerEvents { entered, exited }
     }
 
+    /// Entities currently inside the trigger.
     pub fn occupants(&self) -> impl Iterator<Item = EntityId> + '_ {
         self.occupants.iter().copied()
     }
@@ -430,8 +493,11 @@ impl Trigger {
 // ---------------------------------------------------------------------------
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Progress through a quest.
 pub enum QuestStage {
+    /// Underway, at this step number.
     Active(u32),
+    /// Finished.
     Completed,
 }
 
@@ -442,6 +508,7 @@ pub struct QuestState {
 }
 
 impl QuestState {
+    /// Begin `quest` at step 0, unless it is already known.
     pub fn start(&mut self, quest: &str) {
         self.quests.entry(quest.to_string()).or_insert(QuestStage::Active(0));
     }
@@ -457,10 +524,12 @@ impl QuestState {
         }
     }
 
+    /// Mark `quest` as completed.
     pub fn complete(&mut self, quest: &str) {
         self.quests.insert(quest.to_string(), QuestStage::Completed);
     }
 
+    /// The current stage of `quest`, if it is known.
     pub fn stage(&self, quest: &str) -> Option<QuestStage> {
         self.quests.get(quest).copied()
     }
@@ -469,7 +538,9 @@ impl QuestState {
 /// Surface properties read from the context by [`SurfaceCollisionDriver`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SurfaceMaterial {
+    /// Fraction of the bounce kept, in [0, 1].
     pub restitution: f32,
+    /// Whether the character keeps moving along the surface.
     pub slide: bool,
 }
 

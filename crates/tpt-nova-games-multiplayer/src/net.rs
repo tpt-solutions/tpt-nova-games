@@ -22,6 +22,7 @@ struct Link {
     buf: Vec<u8>,
 }
 
+/// A TCP transport for one local peer. Holds the listener, the open links and the inbox.
 pub struct TcpTransport {
     local: PeerId,
     listener: Option<TcpListener>,
@@ -31,6 +32,7 @@ pub struct TcpTransport {
 }
 
 impl TcpTransport {
+    /// A transport for peer `local`, with no links yet.
     pub fn new(local: PeerId) -> Self {
         Self { local, listener: None, links: BTreeMap::new(), inbox: Vec::new(), errors: Vec::new() }
     }

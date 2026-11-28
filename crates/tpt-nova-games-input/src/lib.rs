@@ -4,6 +4,8 @@
 //! Platform backends (evdev, gilrs, winit, ...) translate their events into [`InputEvent`]
 //! and feed them to [`InputState::apply`]. That is the `input_poll_system` boundary.
 
+#![warn(missing_docs)]
+
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::fmt;
 use std::time::Duration;
@@ -12,19 +14,33 @@ use tpt_nova_games_drivers::{Driver, DriverContext};
 use tpt_nova_games_math::Vec2;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+/// A keyboard key. Letters are stored as lowercase `Char`.
 pub enum KeyCode {
+    /// A printable character key, such as `a` or `1`.
     Char(char),
+    /// Space bar.
     Space,
+    /// Enter or return.
     Enter,
+    /// Escape.
     Escape,
+    /// Tab.
     Tab,
+    /// Backspace.
     Backspace,
+    /// Either shift key.
     Shift,
+    /// Either control key.
     Control,
+    /// Either alt key.
     Alt,
+    /// Left arrow.
     Left,
+    /// Right arrow.
     Right,
+    /// Up arrow.
     Up,
+    /// Down arrow.
     Down,
 }
 
@@ -57,65 +73,105 @@ impl KeyCode {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+/// A mouse button.
 pub enum MouseButton {
+    /// Primary button.
     Left,
+    /// Secondary button.
     Right,
+    /// Wheel button.
     Middle,
+    /// Any other button, by number.
     Other(u8),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+/// A button on a standard gamepad. Names follow the Xbox-style layout.
 pub enum GamepadButton {
+    /// Bottom face button (A on Xbox layout).
     South,
+    /// Right face button (B on Xbox layout).
     East,
+    /// Top face button (Y on Xbox layout).
     North,
+    /// Left face button (X on Xbox layout).
     West,
+    /// Start or menu button.
     Start,
+    /// Back or select button.
     Select,
+    /// Left shoulder button.
     LeftBumper,
+    /// Right shoulder button.
     RightBumper,
+    /// D-pad up.
     DPadUp,
+    /// D-pad down.
     DPadDown,
+    /// D-pad left.
     DPadLeft,
+    /// D-pad right.
     DPadRight,
 }
 
+/// Identifier of a connected gamepad.
 pub type GamepadId = u32;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// Which modifier keys are held.
 pub struct ModifierState {
+    /// Shift is held.
     pub shift: bool,
+    /// Control is held.
     pub control: bool,
+    /// Alt is held.
     pub alt: bool,
+    /// Meta (Windows or Command) is held.
     pub meta: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
+/// Keyboard state for this frame.
 pub struct KeyboardState {
+    /// Keys currently held down.
     pub keys: HashSet<KeyCode>,
+    /// Modifier keys currently held.
     pub modifiers: ModifierState,
     /// Keys whose press edge happened since the last [`InputState::begin_frame`].
     pub just_pressed: HashSet<KeyCode>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
+/// Mouse state for this frame.
 pub struct MouseState {
+    /// Cursor position in window pixels.
     pub position: Vec2,
+    /// Cursor movement since the last frame.
     pub delta: Vec2,
+    /// Mouse buttons currently held.
     pub buttons: HashSet<MouseButton>,
+    /// Scroll wheel movement this frame.
     pub scroll: Vec2,
 }
 
+/// Indices into `GamepadState::axes`.
 pub mod axis {
+    /// Left stick, horizontal.
     pub const LEFT_X: usize = 0;
+    /// Left stick, vertical.
     pub const LEFT_Y: usize = 1;
+    /// Right stick, horizontal.
     pub const RIGHT_X: usize = 2;
+    /// Right stick, vertical.
     pub const RIGHT_Y: usize = 3;
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// State of one gamepad.
 pub struct GamepadState {
+    /// Which gamepad this is.
     pub id: GamepadId,
+    /// Buttons currently held.
     pub buttons: HashSet<GamepadButton>,
     /// Stick axes in [-1, 1]; see [`axis`].
     pub axes: [f32; 8],
@@ -126,6 +182,7 @@ pub struct GamepadState {
 }
 
 impl GamepadState {
+    /// A pad with nothing pressed and both sticks centred.
     pub fn new(id: GamepadId) -> Self {
         Self { id, buttons: HashSet::new(), axes: [0.0; 8], triggers: [0.0; 2], rumble: [0.0; 2] }
     }
@@ -138,15 +195,19 @@ pub struct GamepadSet {
 }
 
 impl GamepadSet {
+    /// The state of pad `id`, if it is connected.
     pub fn get(&self, id: GamepadId) -> Option<&GamepadState> {
         self.pads.get(&id)
     }
+    /// Every connected pad, in id order.
     pub fn iter(&self) -> impl Iterator<Item = &GamepadState> {
         self.pads.values()
     }
+    /// Number of connected pads.
     pub fn len(&self) -> usize {
         self.pads.len()
     }
+    /// Whether no pads are connected.
     pub fn is_empty(&self) -> bool {
         self.pads.is_empty()
     }
@@ -156,40 +217,96 @@ impl GamepadSet {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
+/// One active touch.
 pub struct TouchPoint {
+    /// Touch identifier, stable while the finger is down.
     pub id: u64,
+    /// Touch position in window pixels.
     pub position: Vec2,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
+/// Active touches for this frame.
 pub struct TouchState {
+    /// Every touch currently down.
     pub touches: Vec<TouchPoint>,
 }
 
 /// Platform-neutral input event. Backends translate their native events into these.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum InputEvent {
+    /// A key was pressed.
     KeyDown(KeyCode),
+    /// A key was released.
     KeyUp(KeyCode),
+    /// The modifier state changed.
     Modifiers(ModifierState),
+    /// The cursor moved to this position.
     MouseMove(Vec2),
+    /// A mouse button was pressed.
     MouseDown(MouseButton),
+    /// A mouse button was released.
     MouseUp(MouseButton),
+    /// The scroll wheel moved by this amount.
     Scroll(Vec2),
-    GamepadButton { id: GamepadId, button: GamepadButton, pressed: bool },
-    GamepadAxis { id: GamepadId, axis: usize, value: f32 },
-    GamepadTrigger { id: GamepadId, index: usize, value: f32 },
-    TouchStart { id: u64, position: Vec2 },
-    TouchMove { id: u64, position: Vec2 },
-    TouchEnd { id: u64 },
+    /// A gamepad button changed state.
+    GamepadButton {
+        /// Pad that changed.
+        id: GamepadId,
+        /// Which button.
+        button: GamepadButton,
+        /// True when pressed, false when released.
+        pressed: bool,
+    },
+    /// A stick axis changed. `value` is in [-1, 1].
+    GamepadAxis {
+        /// Pad that changed.
+        id: GamepadId,
+        /// Index into `axes`.
+        axis: usize,
+        /// New position in [-1, 1].
+        value: f32,
+    },
+    /// An analogue trigger changed. `value` is in [0, 1].
+    GamepadTrigger {
+        /// Pad that changed.
+        id: GamepadId,
+        /// Trigger index: 0 left, 1 right.
+        index: usize,
+        /// Pull in [0, 1].
+        value: f32,
+    },
+    /// A finger touched the screen.
+    TouchStart {
+        /// Touch identifier.
+        id: u64,
+        /// Where the finger landed.
+        position: Vec2,
+    },
+    /// A touch moved.
+    TouchMove {
+        /// Touch identifier.
+        id: u64,
+        /// New position.
+        position: Vec2,
+    },
+    /// A touch lifted.
+    TouchEnd {
+        /// Touch identifier.
+        id: u64,
+    },
 }
 
 /// Everything the game can read about input this frame.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct InputState {
+    /// Keyboard state.
     pub keyboard: KeyboardState,
+    /// Mouse state.
     pub mouse: MouseState,
+    /// All connected gamepads.
     pub gamepads: GamepadSet,
+    /// Touch state.
     pub touches: TouchState,
 }
 
@@ -201,6 +318,7 @@ impl InputState {
         self.mouse.scroll = Vec2::ZERO;
     }
 
+    /// Apply one platform event to the state.
     pub fn apply(&mut self, event: InputEvent) {
         match event {
             InputEvent::KeyDown(k) => {
@@ -268,15 +386,22 @@ impl InputState {
 // ---------------------------------------------------------------------------
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+/// A physical input that an action can be bound to.
 pub enum Binding {
+    /// A keyboard key.
     Key(KeyCode),
+    /// A mouse button.
     Mouse(MouseButton),
+    /// A gamepad button.
     Gamepad(GamepadButton),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+/// A mapping-file parse error.
 pub struct MapError {
+    /// 1-based line number of the error.
     pub line: usize,
+    /// What went wrong.
     pub message: String,
 }
 
@@ -301,6 +426,7 @@ pub struct InputMap {
 }
 
 impl InputMap {
+    /// An empty mapping.
     pub fn new() -> Self {
         Self::default()
     }
@@ -338,6 +464,7 @@ impl InputMap {
         Ok(())
     }
 
+    /// Add `binding` to `action`, unless it is already bound.
     pub fn bind(&mut self, action: impl Into<String>, binding: Binding) {
         let list = self.actions.entry(action.into()).or_default();
         if !list.contains(&binding) {
@@ -345,6 +472,7 @@ impl InputMap {
         }
     }
 
+    /// The bindings for `action`, or an empty slice.
     pub fn bindings(&self, action: &str) -> &[Binding] {
         self.actions.get(action).map_or(&[], Vec::as_slice)
     }
@@ -366,6 +494,7 @@ impl InputMap {
             .collect()
     }
 
+    /// Whether any binding of `action` is held in `state`.
     pub fn is_active(&self, action: &str, state: &InputState) -> bool {
         self.bindings(action).iter().any(|b| Self::binding_active(*b, state))
     }
@@ -413,10 +542,12 @@ pub struct InputBuffer {
 }
 
 impl InputBuffer {
+    /// A buffer that keeps the most recent `capacity` frames.
     pub fn new(capacity: usize) -> Self {
         Self { capacity: capacity.max(1), frames: VecDeque::new() }
     }
 
+    /// Record the actions that fired on `tick`, dropping the oldest frame when full.
     pub fn push(&mut self, tick: u64, actions: BTreeSet<String>) {
         self.frames.push_back((tick, actions));
         while self.frames.len() > self.capacity {
@@ -449,18 +580,22 @@ pub struct InputRecorder {
 }
 
 impl InputRecorder {
+    /// Store a copy of `state` for `tick`.
     pub fn record(&mut self, tick: u64, state: &InputState) {
         self.frames.push((tick, state.clone()));
     }
+    /// The recorded frames, oldest first.
     pub fn frames(&self) -> &[(u64, InputState)] {
         &self.frames
     }
+    /// Turn the recording into a player for replay.
     pub fn into_player(self) -> InputPlayer {
         InputPlayer { frames: self.frames, cursor: 0 }
     }
 }
 
 #[derive(Clone, Debug)]
+/// Replays a recorded input sequence, one frame at a time.
 pub struct InputPlayer {
     frames: Vec<(u64, InputState)>,
     cursor: usize,
@@ -477,6 +612,7 @@ impl InputPlayer {
             None
         }
     }
+    /// Whether every recorded frame has been replayed.
     pub fn finished(&self) -> bool {
         self.cursor >= self.frames.len()
     }
@@ -489,8 +625,11 @@ impl InputPlayer {
 /// Settings read by the device drivers through [`DriverContext`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MouseSettings {
+    /// Multiplier applied to mouse movement.
     pub sensitivity: f32,
+    /// Negate horizontal movement.
     pub invert_x: bool,
+    /// Negate vertical movement.
     pub invert_y: bool,
     /// Extra sensitivity per unit of mouse speed (pixels/frame). 0 = linear.
     pub acceleration: f32,
@@ -543,6 +682,7 @@ impl Default for GamepadSettings {
 pub struct DefaultGamepadDriver;
 
 impl DefaultGamepadDriver {
+    /// Apply the deadzone and response curve to a stick position.
     pub fn shape_stick(x: f32, y: f32, settings: GamepadSettings) -> (f32, f32) {
         let mag = (x * x + y * y).sqrt();
         if mag <= settings.deadzone || mag == 0.0 {
@@ -640,10 +780,12 @@ pub struct TapDetector {
 }
 
 impl TapDetector {
+    /// A detector for taps that stay within `max_move` of the start and last no longer than `max_time`.
     pub fn new(max_move: f32, max_time: Duration) -> Self {
         Self { starts: BTreeMap::new(), max_move, max_time }
     }
 
+    /// Record the start of touch `id`.
     pub fn touch_down(&mut self, id: u64, position: Vec2, now: Duration) {
         self.starts.insert(id, (position, now));
     }
@@ -675,6 +817,7 @@ pub struct DragTracker {
 }
 
 impl DragTracker {
+    /// Record the start of touch `id` at `position`.
     pub fn touch_down(&mut self, id: u64, position: Vec2) {
         self.last.insert(id, position);
     }
@@ -685,6 +828,7 @@ impl DragTracker {
         Some(position - prev)
     }
 
+    /// Forget touch `id` when it lifts.
     pub fn touch_up(&mut self, id: u64) {
         self.last.remove(&id);
     }
@@ -698,10 +842,12 @@ pub struct InputHistory {
 }
 
 impl InputHistory {
+    /// A history that keeps the most recent `capacity` ticks.
     pub fn new(capacity: usize) -> Self {
         Self { capacity: capacity.max(1), frames: VecDeque::new() }
     }
 
+    /// Store the input state for `tick`, dropping the oldest tick when full.
     pub fn record(&mut self, tick: u64, state: InputState) {
         self.frames.push_back((tick, state));
         while self.frames.len() > self.capacity {
@@ -709,6 +855,7 @@ impl InputHistory {
         }
     }
 
+    /// The input state recorded for `tick`, if it is still in the history.
     pub fn at(&self, tick: u64) -> Option<&InputState> {
         self.frames.iter().find(|(t, _)| *t == tick).map(|(_, s)| s)
     }

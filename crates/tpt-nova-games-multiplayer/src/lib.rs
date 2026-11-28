@@ -5,17 +5,23 @@
 //! The transport is an abstraction. [`InMemoryNetwork`] is provided for tests and local play.
 //! A real socket transport (license-checked, see TODO.md) implements [`Transport`] later.
 
+#![warn(missing_docs)]
+
 use std::collections::{BTreeMap, VecDeque};
 use std::time::Duration;
 
 use tpt_nova_games_drivers::{Driver, DriverContext, DriverRegistry};
 use tpt_nova_games_math::{Quat, Vec3};
 
+/// Identifier of a networked entity, the same on every peer.
 pub type NetworkId = u32;
+/// Identifier of a participant.
 pub type PeerId = u32;
+/// Simulation tick number.
 pub type Tick = u64;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Who owns an entity's state, and how it is replicated.
 pub enum ReplicationMode {
     /// The server owns the state; clients render it.
     Authoritative,
@@ -28,23 +34,35 @@ pub enum ReplicationMode {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// A replicated entity and its owner.
 pub struct NetworkEntity {
+    /// Network identifier.
     pub id: NetworkId,
+    /// Peer that owns the entity.
     pub owner: PeerId,
+    /// How the entity is replicated.
     pub replication: ReplicationMode,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
+/// One entity's state in a snapshot.
 pub struct EntityState {
+    /// Network identifier.
     pub id: NetworkId,
+    /// Position in world space.
     pub position: Vec3,
+    /// Orientation.
     pub rotation: Quat,
+    /// Velocity in world units per second.
     pub velocity: Vec3,
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// A snapshot of every replicated entity at one tick.
 pub struct NetworkState {
+    /// The tick the snapshot describes.
     pub tick: Tick,
+    /// Entity states, in id order.
     pub entities: Vec<EntityState>,
 }
 
@@ -53,8 +71,11 @@ pub struct NetworkState {
 pub struct GameAction(pub u16);
 
 #[derive(Clone, Debug, PartialEq)]
+/// One peer's inputs for one tick.
 pub struct NetworkInput {
+    /// The tick these inputs apply to.
     pub tick: Tick,
+    /// Game actions pressed on this tick.
     pub actions: Vec<GameAction>,
     /// Planar move direction, each axis in [-1, 1]. Kept separate from actions so the
     /// prediction step can use it directly.
@@ -68,8 +89,11 @@ pub struct NetworkInput {
 const WIRE_VERSION: u8 = 1;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+/// Why a snapshot could not be decoded.
 pub enum DecodeError {
+    /// The data ended before the snapshot was complete.
     Truncated,
+    /// The snapshot was written with a version this build does not understand.
     BadVersion(u8),
 }
 
@@ -133,6 +157,7 @@ impl Reader<'_> {
     }
 }
 
+/// Decode a snapshot written by `encode_state`. Malformed input returns an error; it never panics.
 pub fn decode_state(bytes: &[u8]) -> Result<NetworkState, DecodeError> {
     let mut r = Reader { buf: bytes, at: 0 };
     let version = r.take::<1>()?[0];
@@ -158,6 +183,7 @@ pub fn decode_state(bytes: &[u8]) -> Result<NetworkState, DecodeError> {
 
 /// Byte-oriented transport. Implementations decide reliability and ordering.
 pub trait Transport {
+    /// Send `bytes` from `from` to `to`. Delivery and ordering depend on the transport.
     fn send(&mut self, from: PeerId, to: PeerId, bytes: &[u8]);
     /// Take everything delivered to `peer` since the last call, as `(sender, bytes)`.
     fn drain(&mut self, peer: PeerId) -> Vec<(PeerId, Vec<u8>)>;
@@ -185,13 +211,17 @@ impl Transport for InMemoryNetwork {
 /// Per-entity replication decision, hot-swappable via `Driver<Replication>`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Replication {
+    /// How the entity is replicated.
     pub mode: ReplicationMode,
     /// Distance from the receiving peer, used by interest management.
     pub distance: f32,
+    /// Interest radius, or 0 for no filtering.
     pub interest_radius: f32,
+    /// Whether to send this entity to the observer.
     pub send: bool,
 }
 
+/// The default replication policy: send replicated entities that are in interest.
 pub struct DefaultReplicationDriver;
 
 impl Driver<Replication> for DefaultReplicationDriver {
@@ -268,6 +298,7 @@ pub fn network_receive_system<T: Transport>(
 #[derive(Clone, Debug, Default)]
 pub struct PredictionBuffer {
     pending: VecDeque<(NetworkInput, Vec3)>,
+    /// Most unacknowledged inputs kept.
     pub max_pending: usize,
     /// Position error below this is treated as agreement.
     pub tolerance: f32,
@@ -276,16 +307,19 @@ pub struct PredictionBuffer {
 /// Outcome of reconciling against an authoritative state.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Reconciliation {
+    /// Position after reconciliation.
     pub position: Vec3,
     /// True if the prediction had diverged and was corrected.
     pub corrected: bool,
 }
 
 impl PredictionBuffer {
+    /// A buffer that keeps at most `max_pending` unacknowledged inputs.
     pub fn new(max_pending: usize) -> Self {
         Self { pending: VecDeque::new(), max_pending: max_pending.max(1), tolerance: 1e-3 }
     }
 
+    /// Number of unacknowledged inputs.
     pub fn pending_len(&self) -> usize {
         self.pending.len()
     }
@@ -340,18 +374,24 @@ impl PredictionBuffer {
 #[derive(Clone, Debug, Default)]
 pub struct SnapshotBuffer {
     snapshots: VecDeque<NetworkState>,
+    /// Most snapshots kept.
     pub capacity: usize,
 }
 
 /// Per-entity interpolation input / output, hot-swappable via `Driver<Interpolated>`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Interpolated {
+    /// Value at the earlier snapshot.
     pub from: Vec3,
+    /// Value at the later snapshot.
     pub to: Vec3,
+    /// Fraction between them, in [0, 1].
     pub t: f32,
+    /// Interpolated value, written by the driver.
     pub out: Vec3,
 }
 
+/// Linear interpolation between two snapshots.
 pub struct LerpInterpolationDriver;
 
 impl Driver<Interpolated> for LerpInterpolationDriver {
@@ -364,10 +404,12 @@ impl Driver<Interpolated> for LerpInterpolationDriver {
 }
 
 impl SnapshotBuffer {
+    /// A buffer that keeps the most recent `capacity` snapshots.
     pub fn new(capacity: usize) -> Self {
         Self { snapshots: VecDeque::new(), capacity: capacity.max(2) }
     }
 
+    /// Add a snapshot. Out-of-order and duplicate ticks are ignored.
     pub fn push(&mut self, state: NetworkState) {
         // Ignore out-of-order or duplicate snapshots.
         if self.snapshots.back().is_some_and(|b| b.tick >= state.tick) {
@@ -419,14 +461,17 @@ impl SnapshotBuffer {
 #[derive(Clone, Debug, Default)]
 pub struct PositionHistory {
     samples: VecDeque<(Tick, Vec3)>,
+    /// Oldest history to keep, in ticks.
     pub max_ticks: u64,
 }
 
 impl PositionHistory {
+    /// A history that keeps `max_ticks` ticks.
     pub fn new(max_ticks: u64) -> Self {
         Self { samples: VecDeque::new(), max_ticks: max_ticks.max(1) }
     }
 
+    /// Record `pos` for `tick`, dropping samples older than `max_ticks`.
     pub fn record(&mut self, tick: Tick, pos: Vec3) {
         self.samples.push_back((tick, pos));
         while self.samples.front().is_some_and(|(t, _)| tick - *t > self.max_ticks) {
@@ -472,7 +517,9 @@ pub fn interest_filter(observer: Vec3, radius: f32, entities: &[EntityState]) ->
 /// Minimal authoritative simulation: applies each peer's inputs in tick order and emits snapshots.
 #[derive(Clone, Debug, Default)]
 pub struct Server {
+    /// The current server tick.
     pub tick: Tick,
+    /// Authoritative positions, by entity id.
     pub positions: BTreeMap<NetworkId, Vec3>,
     /// Last input tick acknowledged per owning peer.
     pub acked: BTreeMap<PeerId, Tick>,

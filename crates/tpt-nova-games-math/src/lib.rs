@@ -3,6 +3,8 @@
 //! Deliberately small: vectors, quaternions, transforms, 4x4 matrices, colours and a
 //! deterministic RNG. Swap for `tpt-math` once that path dependency is wired up (see TODO.md).
 
+#![warn(missing_docs)]
+
 use std::ops::{Add, AddAssign, Mul, Neg, Sub, SubAssign};
 
 macro_rules! impl_vec_ops {
@@ -52,26 +54,35 @@ pub fn smoothstep(t: f32) -> f32 {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
+/// A two-dimensional vector of `f32` components.
 pub struct Vec2 {
+    /// Horizontal component.
     pub x: f32,
+    /// Vertical component.
     pub y: f32,
 }
 
 impl Vec2 {
+    /// The zero vector.
     pub const ZERO: Self = Self { x: 0.0, y: 0.0 };
 
+    /// Build a vector from its components.
     pub const fn new(x: f32, y: f32) -> Self {
         Self { x, y }
     }
+    /// Dot product with `o`.
     pub fn dot(self, o: Self) -> f32 {
         self.x * o.x + self.y * o.y
     }
+    /// Squared length. Cheaper than `length` when only comparing lengths.
     pub fn length_squared(self) -> f32 {
         self.dot(self)
     }
+    /// Euclidean length.
     pub fn length(self) -> f32 {
         self.length_squared().sqrt()
     }
+    /// Unit vector in the same direction, or zero if the length is (near) zero.
     pub fn normalize_or_zero(self) -> Self {
         let l = self.length();
         if l > f32::EPSILON {
@@ -84,36 +95,51 @@ impl Vec2 {
 impl_vec_ops!(Vec2 { x, y });
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
+/// A three-dimensional vector of `f32` components.
 pub struct Vec3 {
+    /// X component.
     pub x: f32,
+    /// Y component.
     pub y: f32,
+    /// Z component.
     pub z: f32,
 }
 
 impl Vec3 {
+    /// The zero vector.
     pub const ZERO: Self = Self { x: 0.0, y: 0.0, z: 0.0 };
+    /// Unit vector along +X.
     pub const X: Self = Self { x: 1.0, y: 0.0, z: 0.0 };
+    /// Unit vector along +Y.
     pub const Y: Self = Self { x: 0.0, y: 1.0, z: 0.0 };
+    /// Unit vector along +Z.
     pub const Z: Self = Self { x: 0.0, y: 0.0, z: 1.0 };
 
+    /// Build a vector from its components.
     pub const fn new(x: f32, y: f32, z: f32) -> Self {
         Self { x, y, z }
     }
+    /// Dot product with `o`.
     pub fn dot(self, o: Self) -> f32 {
         self.x * o.x + self.y * o.y + self.z * o.z
     }
+    /// Right-handed cross product with `o`.
     pub fn cross(self, o: Self) -> Self {
         Self::new(self.y * o.z - self.z * o.y, self.z * o.x - self.x * o.z, self.x * o.y - self.y * o.x)
     }
+    /// Squared length.
     pub fn length_squared(self) -> f32 {
         self.dot(self)
     }
+    /// Euclidean length.
     pub fn length(self) -> f32 {
         self.length_squared().sqrt()
     }
+    /// Distance to `o`.
     pub fn distance(self, o: Self) -> f32 {
         (self - o).length()
     }
+    /// Unit vector in the same direction, or zero for a zero vector.
     pub fn normalize_or_zero(self) -> Self {
         let l = self.length();
         if l > f32::EPSILON {
@@ -122,6 +148,7 @@ impl Vec3 {
             Self::ZERO
         }
     }
+    /// Linear interpolation: `self` at `t = 0`, `o` at `t = 1`.
     pub fn lerp(self, o: Self, t: f32) -> Self {
         self + (o - self) * t
     }
@@ -135,9 +162,13 @@ impl_vec_ops!(Vec3 { x, y, z });
 /// Unit quaternion rotation (x, y, z, w).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Quat {
+    /// X component of the vector part.
     pub x: f32,
+    /// Y component of the vector part.
     pub y: f32,
+    /// Z component of the vector part.
     pub z: f32,
+    /// Scalar (real) part.
     pub w: f32,
 }
 
@@ -148,12 +179,15 @@ impl Default for Quat {
 }
 
 impl Quat {
+    /// The identity rotation.
     pub const IDENTITY: Self = Self { x: 0.0, y: 0.0, z: 0.0, w: 1.0 };
 
+    /// Build a quaternion from its components. Not normalised.
     pub const fn new(x: f32, y: f32, z: f32, w: f32) -> Self {
         Self { x, y, z, w }
     }
 
+    /// Rotation of `angle` radians about `axis`. The axis is normalised.
     pub fn from_axis_angle(axis: Vec3, angle: f32) -> Self {
         let a = axis.normalize_or_zero();
         let (s, c) = (angle * 0.5).sin_cos();
@@ -174,14 +208,17 @@ impl Quat {
         Self::new(c.x, c.y, c.z, 1.0 + d).normalize()
     }
 
+    /// Dot product of the four components.
     pub fn dot(self, o: Self) -> f32 {
         self.x * o.x + self.y * o.y + self.z * o.z + self.w * o.w
     }
 
+    /// Euclidean length of the four components.
     pub fn length(self) -> f32 {
         self.dot(self).sqrt()
     }
 
+    /// Scaled to unit length, or the identity if degenerate.
     pub fn normalize(self) -> Self {
         let l = self.length();
         if l > f32::EPSILON {
@@ -191,6 +228,7 @@ impl Quat {
         }
     }
 
+    /// Conjugate: the inverse rotation for a unit quaternion.
     pub fn conjugate(self) -> Self {
         Self::new(-self.x, -self.y, -self.z, self.w)
     }
@@ -234,6 +272,7 @@ impl Mul for Quat {
 /// Column-major 4x4 matrix: `cols[column][row]`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Mat4 {
+    /// Columns, each `[x, y, z, w]`, so `cols[column][row]`.
     pub cols: [[f32; 4]; 4],
 }
 
@@ -244,6 +283,7 @@ impl Default for Mat4 {
 }
 
 impl Mat4 {
+    /// The identity matrix.
     pub const IDENTITY: Self = Self {
         cols: [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]],
     };
@@ -260,6 +300,7 @@ impl Mat4 {
         m
     }
 
+    /// Right-handed orthographic projection with depth mapped to [-1, 1].
     pub fn orthographic_rh(l: f32, r: f32, b: f32, t: f32, n: f32, f: f32) -> Self {
         let mut m = Self::IDENTITY;
         m.cols[0][0] = 2.0 / (r - l);
@@ -271,6 +312,7 @@ impl Mat4 {
         m
     }
 
+    /// Right-handed view matrix looking from `eye` at `target`.
     pub fn look_at_rh(eye: Vec3, target: Vec3, up: Vec3) -> Self {
         let f = (target - eye).normalize_or_zero();
         let s = f.cross(up).normalize_or_zero();
@@ -285,6 +327,7 @@ impl Mat4 {
         }
     }
 
+    /// Apply the affine part of the matrix to point `p`.
     pub fn transform_point(self, p: Vec3) -> Vec3 {
         let c = &self.cols;
         Vec3::new(
@@ -311,8 +354,11 @@ impl Mul for Mat4 {
 /// Translation, rotation and non-uniform scale.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Transform {
+    /// Position offset.
     pub translation: Vec3,
+    /// Orientation.
     pub rotation: Quat,
+    /// Per-axis scale.
     pub scale: Vec3,
 }
 
@@ -323,10 +369,12 @@ impl Default for Transform {
 }
 
 impl Transform {
+    /// A transform with only a translation.
     pub fn from_translation(translation: Vec3) -> Self {
         Self { translation, ..Self::default() }
     }
 
+    /// Interpolate translation and scale linearly, and rotation by normalised lerp.
     pub fn lerp(self, o: Self, t: f32) -> Self {
         Self {
             translation: self.translation.lerp(o.translation, t),
@@ -335,18 +383,22 @@ impl Transform {
         }
     }
 
+    /// World-space forward direction: `-Z` rotated by the rotation.
     pub fn forward(self) -> Vec3 {
         self.rotation.rotate(-Vec3::Z)
     }
 
+    /// World-space right direction: `+X` rotated by the rotation.
     pub fn right(self) -> Vec3 {
         self.rotation.rotate(Vec3::X)
     }
 
+    /// World-space up direction: `+Y` rotated by the rotation.
     pub fn up(self) -> Vec3 {
         self.rotation.rotate(Vec3::Y)
     }
 
+    /// Equivalent affine matrix: translation, then rotation, then scale.
     pub fn to_matrix(self) -> Mat4 {
         let x = self.rotation.rotate(Vec3::X) * self.scale.x;
         let y = self.rotation.rotate(Vec3::Y) * self.scale.y;
@@ -361,21 +413,30 @@ impl Transform {
 /// Linear RGBA colour in [0, 1].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Color {
+    /// Red channel.
     pub r: f32,
+    /// Green channel.
     pub g: f32,
+    /// Blue channel.
     pub b: f32,
+    /// Alpha channel. 1 is opaque.
     pub a: f32,
 }
 
 impl Color {
+    /// Opaque white.
     pub const WHITE: Self = Self { r: 1.0, g: 1.0, b: 1.0, a: 1.0 };
+    /// Opaque black.
     pub const BLACK: Self = Self { r: 0.0, g: 0.0, b: 0.0, a: 1.0 };
+    /// Fully transparent black.
     pub const TRANSPARENT: Self = Self { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
 
+    /// Build a colour from channels in [0, 1].
     pub const fn rgba(r: f32, g: f32, b: f32, a: f32) -> Self {
         Self { r, g, b, a }
     }
 
+    /// Linear interpolation of every channel.
     pub fn lerp(self, o: Self, t: f32) -> Self {
         Self::rgba(lerp(self.r, o.r, t), lerp(self.g, o.g, t), lerp(self.b, o.b, t), lerp(self.a, o.a, t))
     }
@@ -384,15 +445,19 @@ impl Color {
 /// Axis-aligned bounding box.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Aabb {
+    /// Minimum corner.
     pub min: Vec3,
+    /// Maximum corner.
     pub max: Vec3,
 }
 
 impl Aabb {
+    /// Box centred on `center` with half-size `half`.
     pub fn from_center_half_extents(center: Vec3, half: Vec3) -> Self {
         Self { min: center - half, max: center + half }
     }
 
+    /// Whether point `p` lies inside or on the box.
     pub fn contains(&self, p: Vec3) -> bool {
         p.x >= self.min.x
             && p.x <= self.max.x
@@ -410,10 +475,12 @@ pub struct Rng {
 }
 
 impl Rng {
+    /// Create a generator from `seed`. The same seed gives the same sequence on every platform.
     pub fn new(seed: u64) -> Self {
         Self { state: seed }
     }
 
+    /// Next 64 random bits.
     pub fn next_u64(&mut self) -> u64 {
         self.state = self.state.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut z = self.state;

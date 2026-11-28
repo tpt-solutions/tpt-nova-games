@@ -3,6 +3,8 @@
 //!
 //! No GPU here. [`ui_render_system`] emits [`DrawCmd`]s for whatever backend the game uses.
 
+#![warn(missing_docs)]
+
 use std::collections::HashSet;
 use std::time::Duration;
 
@@ -22,14 +24,20 @@ fn fnv1a(name: &str) -> UiElementId {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
+/// An axis-aligned rectangle in canvas pixels.
 pub struct Rect {
+    /// Left edge.
     pub x: f32,
+    /// Top edge.
     pub y: f32,
+    /// Width.
     pub w: f32,
+    /// Height.
     pub h: f32,
 }
 
 impl Rect {
+    /// Whether `p` lies inside the rectangle, with the left and top edges included.
     pub fn contains(&self, p: Vec2) -> bool {
         p.x >= self.x && p.x < self.x + self.w && p.y >= self.y && p.y < self.y + self.h
     }
@@ -44,55 +52,83 @@ impl Rect {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
+/// Space on each side of a box, in pixels.
 pub struct EdgeInsets {
+    /// Top inset.
     pub top: f32,
+    /// Right inset.
     pub right: f32,
+    /// Bottom inset.
     pub bottom: f32,
+    /// Left inset.
     pub left: f32,
 }
 
 impl EdgeInsets {
+    /// The same inset on every side.
     pub fn all(v: f32) -> Self {
         Self { top: v, right: v, bottom: v, left: v }
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
+/// An outline drawn around an element.
 pub struct Border {
+    /// Stroke width in pixels.
     pub width: f32,
+    /// Stroke colour.
     pub color: Color,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Where an element sits inside its parent, or inside the canvas for a root.
 pub enum Anchor {
     /// Fill the parent's content box (root elements: the whole canvas).
     Fill,
+    /// Top-left corner.
     TopLeft,
+    /// Top edge, centred.
     TopCenter,
+    /// Top-right corner.
     TopRight,
+    /// Centred in both axes.
     Center,
+    /// Bottom-left corner.
     BottomLeft,
+    /// Bottom edge, centred.
     BottomCenter,
+    /// Bottom-right corner.
     BottomRight,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// How an element arranges its children.
 pub enum LayoutKind {
     /// Children stacked top to bottom.
     Column,
     /// Children placed left to right.
     Row,
     /// Children in a grid with this many columns.
-    Grid { columns: u32 },
+    Grid {
+        /// Number of columns; rows follow as needed.
+        columns: u32,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
+/// Visual style and spacing for an element.
 pub struct UiStyle {
+    /// Fill colour, or none.
     pub background: Option<Color>,
+    /// Outline, or none.
     pub border: Option<Border>,
+    /// Space between the border and the content.
     pub padding: EdgeInsets,
+    /// Space outside the border.
     pub margin: EdgeInsets,
+    /// Colour of text content.
     pub text_color: Color,
+    /// Text size in pixels.
     pub text_size: f32,
     /// How this element lays out its own children.
     pub layout: LayoutKind,
@@ -116,14 +152,38 @@ impl Default for UiStyle {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// What an element shows, and how it responds.
 pub enum UiContent {
+    /// Nothing: a plain box.
     None,
+    /// A line of text.
     Text(String),
+    /// An image, by id.
     Image(u32),
-    Button { label: String },
-    Slider { value: f32, min: f32, max: f32 },
-    Checkbox { checked: bool },
-    Input { text: String },
+    /// A clickable button with a label.
+    Button {
+        /// Text shown on the button.
+        label: String,
+    },
+    /// A value between `min` and `max`.
+    Slider {
+        /// Current value.
+        value: f32,
+        /// Smallest value.
+        min: f32,
+        /// Largest value.
+        max: f32,
+    },
+    /// A tick box.
+    Checkbox {
+        /// Whether the box is ticked.
+        checked: bool,
+    },
+    /// An editable text field.
+    Input {
+        /// Text typed so far.
+        text: String,
+    },
 }
 
 impl UiContent {
@@ -136,8 +196,11 @@ impl UiContent {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// Which input an element responds to.
 pub struct UiInteraction {
+    /// Whether keyboard or gamepad focus can land here.
     pub focusable: bool,
+    /// Disabled elements ignore input.
     pub enabled: bool,
     /// Event name emitted on click / activate.
     pub on_click: Option<String>,
@@ -150,24 +213,34 @@ impl Default for UiInteraction {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// A node in the UI tree.
 pub struct UiElement {
+    /// Stable id, derived from the element's name.
     pub id: UiElementId,
+    /// Name used in definitions and for announcements.
     pub name: String,
+    /// Parent element, or `None` for a root.
     pub parent: Option<UiElementId>,
+    /// Where it sits in its parent.
     pub anchor: Anchor,
     /// Requested size; 0 means "decide from layout".
     pub size: Vec2,
+    /// Visual style and spacing.
     pub style: UiStyle,
+    /// What it shows.
     pub content: UiContent,
+    /// How it responds to input.
     pub interaction: UiInteraction,
     /// Accessible label for screen readers. Falls back to the visible label.
     pub a11y_label: Option<String>,
     /// Computed by the layout driver.
     pub rect: Rect,
+    /// Whether the pointer is over it.
     pub hovered: bool,
 }
 
 impl UiElement {
+    /// An element called `name` under `parent`, with default style and no content.
     pub fn new(name: &str, parent: Option<&str>) -> Self {
         Self {
             id: fnv1a(name),
@@ -191,14 +264,20 @@ impl UiElement {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
+/// A paint layer. Higher `z` paints on top.
 pub struct UiLayer {
+    /// Paint order: higher draws later, on top.
     pub z: i32,
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// The drawing area that roots are laid out in.
 pub struct UiCanvas {
+    /// Canvas size in pixels.
     pub size: Vec2,
+    /// Scale factor for high-density displays.
     pub scale: f32,
+    /// Paint layers.
     pub layers: Vec<UiLayer>,
 }
 
@@ -209,35 +288,51 @@ impl Default for UiCanvas {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
+/// A tree of UI elements, with a canvas, focus and pointer state.
 pub struct UiTree {
+    /// The canvas the tree is laid out in.
     pub canvas: UiCanvas,
     /// Elements in paint order (later draws on top).
     pub elements: Vec<UiElement>,
+    /// The focused element, if any.
     pub focus: Option<UiElementId>,
     pressed: Option<UiElementId>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// What happened to an element.
 pub enum UiEventKind {
+    /// The pointer moved onto the element.
     HoverEnter,
+    /// The pointer moved off the element.
     HoverExit,
+    /// The element gained focus.
     Focus,
+    /// The element lost focus.
     Blur,
+    /// The pointer went down on the element.
     Press,
     /// Carries the element's `on_click` name, if any.
     Click(Option<String>),
+    /// A slider's value changed to this value.
     SliderChanged(f32),
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// An event for one element.
 pub struct UiEvent {
+    /// The element the event is for.
     pub element: UiElementId,
+    /// What happened.
     pub kind: UiEventKind,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+/// An error in a declarative UI definition.
 pub struct UiParseError {
+    /// 1-based line number.
     pub line: usize,
+    /// What went wrong.
     pub message: String,
 }
 
@@ -250,22 +345,27 @@ impl std::fmt::Display for UiParseError {
 impl std::error::Error for UiParseError {}
 
 impl UiTree {
+    /// An empty tree on `canvas`.
     pub fn new(canvas: UiCanvas) -> Self {
         Self { canvas, ..Self::default() }
     }
 
+    /// The element with this id, if it exists.
     pub fn get(&self, id: UiElementId) -> Option<&UiElement> {
         self.elements.iter().find(|e| e.id == id)
     }
 
+    /// Mutable access to the element with this id, if it exists.
     pub fn get_mut(&mut self, id: UiElementId) -> Option<&mut UiElement> {
         self.elements.iter_mut().find(|e| e.id == id)
     }
 
+    /// Add an element. Its position in the list is its paint order.
     pub fn push(&mut self, element: UiElement) {
         self.elements.push(element);
     }
 
+    /// Elements whose parent is `id`, in paint order.
     pub fn children(&self, id: UiElementId) -> impl Iterator<Item = &UiElement> {
         self.elements.iter().filter(move |e| e.parent == Some(id))
     }
@@ -451,6 +551,7 @@ pub fn ui_theme_system(registry: &DriverRegistry, ctx: &DriverContext, tree: &mu
     }
 }
 
+/// Lay out every element. Roots are anchored in the canvas, then children are arranged by their parent's layout.
 pub fn layout_tree(tree: &mut UiTree) {
     let canvas = Rect { x: 0.0, y: 0.0, w: tree.canvas.size.x, h: tree.canvas.size.y };
     let roots: Vec<UiElementId> = tree.elements.iter().filter(|e| e.parent.is_none()).map(|e| e.id).collect();
@@ -631,6 +732,7 @@ pub fn focus_next(tree: &mut UiTree) -> Vec<UiEvent> {
     cycle_focus(tree, 1)
 }
 
+/// Move focus to the previous focusable element, wrapping around.
 pub fn focus_prev(tree: &mut UiTree) -> Vec<UiEvent> {
     cycle_focus(tree, -1)
 }
@@ -692,9 +794,13 @@ pub fn focus_order_is_unique(tree: &UiTree) -> bool {
 // ---------------------------------------------------------------------------
 
 #[derive(Clone, Copy, Debug, PartialEq)]
+/// Colours used by the theme driver for unstyled elements.
 pub struct Theme {
+    /// Background for elements with no colour set.
     pub surface: Color,
+    /// Text colour for elements left at the default.
     pub text: Color,
+    /// Highlight colour.
     pub accent: Color,
 }
 
@@ -729,11 +835,17 @@ impl Driver<UiStyle> for ThemeDriver {
 /// Paint-ready command. Backends translate these into their own primitives.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DrawCmd {
+    /// The element this command draws.
     pub element: UiElementId,
+    /// Where to draw it.
     pub rect: Rect,
+    /// Fill colour, if any.
     pub background: Option<Color>,
+    /// Outline, if any.
     pub border: Option<Border>,
+    /// Text, its colour and its size, if any.
     pub text: Option<(String, Color, f32)>,
+    /// Whether the element has focus.
     pub focused: bool,
 }
 

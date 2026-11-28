@@ -7,6 +7,8 @@
 //! This is a local stand-in for `tpt-nova-drivers` (the locked decision in TODO.md). Its surface
 //! matches the spec's `register_driver` / `swap_driver` so it can be replaced later.
 
+#![warn(missing_docs)]
+
 use std::any::{Any, TypeId};
 use std::collections::HashMap;
 use std::fmt;
@@ -27,6 +29,7 @@ pub struct DriverContext {
 }
 
 impl DriverContext {
+    /// An empty registry with no resources.
     pub fn new() -> Self {
         Self::default()
     }
@@ -36,14 +39,18 @@ impl DriverContext {
         self.resources.insert(TypeId::of::<T>(), Box::new(value));
     }
 
+    /// Borrow the resource of type `T`, if one was inserted.
     pub fn read<T: 'static>(&self) -> Option<&T> {
         self.resources.get(&TypeId::of::<T>())?.downcast_ref::<T>()
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+/// Errors from registering or swapping drivers.
 pub enum DriverError {
+    /// A driver is already registered for this component; use `swap` to replace it.
     AlreadyRegistered(&'static str),
+    /// No driver is registered for this component; use `register` first.
     NotRegistered,
 }
 
@@ -69,6 +76,7 @@ pub struct DriverRegistry {
 }
 
 impl DriverRegistry {
+    /// An empty registry.
     pub fn new() -> Self {
         Self::default()
     }
@@ -99,6 +107,7 @@ impl DriverRegistry {
         self.slots.remove(&TypeId::of::<C>()).map(|(name, _)| name)
     }
 
+    /// Name of the driver registered for `C`, if any.
     pub fn driver_name<C: 'static>(&self) -> Option<&'static str> {
         self.slots.get(&TypeId::of::<C>()).map(|(name, _)| *name)
     }

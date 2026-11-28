@@ -1,23 +1,30 @@
 //! Skeletal and procedural animation: clips with step / linear / cubic channels, weighted
 //! blending (linear and additive), keyframe events, morph targets, two-bone IK and look-at.
 
+#![warn(missing_docs)]
+
 use tpt_nova_games_drivers::{Driver, DriverContext, DriverRegistry};
 use tpt_nova_games_math::{lerp, Mat4, Quat, Transform, Vec3};
 
 use std::time::Duration;
 
 #[derive(Clone, Debug, PartialEq)]
+/// A joint in a skeleton.
 pub struct Bone {
+    /// Name used to find the bone.
     pub name: String,
+    /// Index of the parent bone, or `None` for a root. Parents come before children.
     pub parent: Option<usize>,
     /// Bind-pose local transform.
     pub bind: Transform,
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// A bone hierarchy, with the inverse bind matrices needed for skinning.
 pub struct Skeleton {
     /// Bones must be ordered so parents come before children.
     pub bones: Vec<Bone>,
+    /// One inverse bind matrix per bone, mapping model space to bone space.
     pub inverse_bind_matrices: Vec<Mat4>,
 }
 
@@ -77,15 +84,22 @@ pub fn skeleton_update_system(skeleton: &Skeleton, pose: &[Transform]) -> Vec<Ma
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Which transform component a channel animates.
 pub enum AnimationProperty {
+    /// Position.
     Translation,
+    /// Orientation, as a quaternion `[x, y, z, w]`.
     Rotation,
+    /// Per-axis scale.
     Scale,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// How values are computed between keyframes.
 pub enum InterpolationMode {
+    /// Hold each value until the next keyframe.
     Step,
+    /// Interpolate linearly between neighbouring keyframes.
     Linear,
     /// Catmull-Rom spline through neighbouring keyframes.
     Cubic,
@@ -94,28 +108,42 @@ pub enum InterpolationMode {
 /// A keyframe value. For translation / scale use `[x, y, z, _]`; for rotation use `[x, y, z, w]`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Keyframe {
+    /// Time in seconds.
     pub time: f32,
+    /// Value: `[x, y, z, _]` for translation or scale, `[x, y, z, w]` for rotation.
     pub value: [f32; 4],
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// One animated property of one bone.
 pub struct AnimationChannel {
+    /// Index into the skeleton's bones.
     pub bone_index: u32,
+    /// The property that is animated.
     pub property: AnimationProperty,
+    /// Keyframes, sorted by time.
     pub keyframes: Vec<Keyframe>,
+    /// How to interpolate between keyframes.
     pub interpolation: InterpolationMode,
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// A named moment in a clip, such as a footstep.
 pub struct AnimationEvent {
+    /// Time in seconds.
     pub time: f32,
+    /// Event name delivered to the game.
     pub name: String,
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// A set of channels that together animate a pose over time.
 pub struct AnimationClip {
+    /// Length in seconds.
     pub duration: f32,
+    /// The animated properties.
     pub channels: Vec<AnimationChannel>,
+    /// Named events, sorted by time.
     pub events: Vec<AnimationEvent>,
 }
 
@@ -173,20 +201,27 @@ fn catmull_rom(p0: [f32; 4], p1: [f32; 4], p2: [f32; 4], p3: [f32; 4], t: f32) -
 /// Playback of one clip on a controller.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AnimationState {
+    /// Index of the clip to play.
     pub clip: usize,
+    /// Current playhead, in seconds.
     pub time: f32,
+    /// Playback speed multiplier.
     pub speed: f32,
+    /// Whether playback wraps at the end.
     pub looping: bool,
+    /// Blend weight. Normalised across states before blending.
     pub weight: f32,
 }
 
 impl AnimationState {
+    /// Play `clip` from the start, at normal speed, at full weight and looping.
     pub fn new(clip: usize) -> Self {
         Self { clip, time: 0.0, speed: 1.0, looping: true, weight: 1.0 }
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// How several states combine into one pose.
 pub enum BlendMode {
     /// Weighted average of the sampled poses.
     Linear,
@@ -195,12 +230,16 @@ pub enum BlendMode {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// Plays several clips at once and blends them.
 pub struct AnimationController {
+    /// The states to blend.
     pub states: Vec<AnimationState>,
+    /// How the states combine.
     pub blend_mode: BlendMode,
 }
 
 impl AnimationController {
+    /// A controller with no states, using `blend_mode`.
     pub fn new(blend_mode: BlendMode) -> Self {
         Self { states: Vec::new(), blend_mode }
     }
@@ -371,16 +410,23 @@ impl Driver<AnimationController> for NormalizedBlendDriver {
 /// IK solver as a driver: `Driver<IkChain>` owns the chain state and solves it on update.
 #[derive(Clone, Debug, PartialEq)]
 pub struct IkChain {
+    /// Root of the chain, such as a shoulder or hip.
     pub root: Vec3,
+    /// Where the end of the chain should reach.
     pub target: Vec3,
+    /// A point that sets which way the middle joint bends.
     pub pole: Vec3,
+    /// Length of the first bone.
     pub len_a: f32,
+    /// Length of the second bone.
     pub len_b: f32,
     /// Output: joint positions after solving.
     pub mid: Vec3,
+    /// Output: where the end of the chain ends up.
     pub end: Vec3,
 }
 
+/// Solves a two-bone IK chain analytically.
 pub struct AnalyticIkDriver;
 
 impl Driver<IkChain> for AnalyticIkDriver {
@@ -400,9 +446,13 @@ pub struct InterpolationDriver;
 /// Input and output for an interpolation driver: sample `a`..`b` at `u` in [0, 1].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ChannelSample {
+    /// Value at the first keyframe.
     pub a: [f32; 4],
+    /// Value at the second keyframe.
     pub b: [f32; 4],
+    /// Fraction between the keyframes, in [0, 1].
     pub u: f32,
+    /// Interpolated value, written by the driver.
     pub out: [f32; 4],
 }
 
@@ -422,11 +472,13 @@ pub struct ClipLibrary {
 }
 
 impl ClipLibrary {
+    /// Add a clip and return its index.
     pub fn insert(&mut self, clip: AnimationClip) -> usize {
         self.clips.push(clip);
         self.clips.len() - 1
     }
 
+    /// The clip at `index`, if any.
     pub fn get(&self, index: usize) -> Option<&AnimationClip> {
         self.clips.get(index)
     }
@@ -446,12 +498,19 @@ impl ClipLibrary {
 /// Bracketing keys and the fraction between them, for keyframe interpolation.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct KeyframeSample {
+    /// Interpolation mode to apply.
     pub mode: InterpolationMode,
+    /// Key before the first, used by cubic interpolation.
     pub p0: [f32; 4],
+    /// Value at the first bracketing keyframe.
     pub a: [f32; 4],
+    /// Value at the second bracketing keyframe.
     pub b: [f32; 4],
+    /// Key after the second, used by cubic interpolation.
     pub p3: [f32; 4],
+    /// Fraction between `a` and `b`, in [0, 1].
     pub u: f32,
+    /// Interpolated value, written by the driver.
     pub out: [f32; 4],
 }
 

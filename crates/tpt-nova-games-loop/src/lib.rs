@@ -1,5 +1,7 @@
 //! Game loop timing: fixed / variable / semi-fixed stepping, pause, time scale, frame limiting.
 
+#![warn(missing_docs)]
+
 use std::time::Duration;
 
 use tpt_nova_games_drivers::{DriverContext, DriverRegistry};
@@ -8,21 +10,34 @@ use tpt_nova_games_drivers::{DriverContext, DriverRegistry};
 pub const MAX_TIME_SCALE: f32 = 8.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
+/// How the loop turns real time into updates.
 pub enum LoopMode {
     /// One update per frame with the real frame delta.
     Variable,
     /// Zero or more fixed-size steps per frame, remainder carried as interpolation alpha.
-    Fixed { timestep: Duration },
+    /// Run fixed-size steps of `timestep`, carrying the remainder as interpolation alpha.
+    Fixed {
+        /// Size of each fixed step.
+        timestep: Duration,
+    },
     /// One update per frame, with the delta capped at `max_timestep`.
-    SemiFixed { max_timestep: Duration },
+    /// Run one update per frame, with the delta capped at `max_timestep`.
+    SemiFixed {
+        /// Largest delta a single update may use.
+        max_timestep: Duration,
+    },
 }
 
 /// Clock shared with systems.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Time {
+    /// Time advanced by the most recent step or frame.
     pub delta: Duration,
+    /// Size of one fixed step.
     pub fixed_delta: Duration,
+    /// Total simulated time since the loop started.
     pub elapsed: Duration,
+    /// Time scale: 0 freezes time, 1 is real time, larger is fast-forward.
     pub scale: f32,
 }
 
@@ -49,7 +64,9 @@ pub struct FrameReport {
 }
 
 #[derive(Clone, Debug)]
+/// Frame timing and fixed-step accumulation for the game loop.
 pub struct GameLoop {
+    /// Stepping mode.
     pub mode: LoopMode,
     /// Real-time frames longer than this are clamped (spiral-of-death guard).
     pub max_frame_time: Duration,
@@ -57,11 +74,13 @@ pub struct GameLoop {
     pub accumulator: Duration,
     /// Minimum wall-clock duration of a frame when frame limiting is on.
     pub target_frame: Option<Duration>,
+    /// The clock that systems read.
     pub time: Time,
     paused: bool,
 }
 
 impl GameLoop {
+    /// A loop in the given mode, at 60 Hz for variable mode, with a 250 ms frame clamp.
     pub fn new(mode: LoopMode) -> Self {
         let fixed = match mode {
             LoopMode::Fixed { timestep } => timestep,
@@ -77,14 +96,17 @@ impl GameLoop {
         }
     }
 
+    /// Whether the loop is paused.
     pub fn is_paused(&self) -> bool {
         self.paused
     }
 
+    /// Pause: time stops advancing until `resume`.
     pub fn pause(&mut self) {
         self.paused = true;
     }
 
+    /// Resume after `pause`.
     pub fn resume(&mut self) {
         self.paused = false;
     }

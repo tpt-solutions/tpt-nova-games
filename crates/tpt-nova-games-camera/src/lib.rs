@@ -1,18 +1,46 @@
 //! Camera components and systems: projection, controller modes with damping, collision
 //! avoidance, screen shake, transitions and split-screen viewports.
 
+#![warn(missing_docs)]
+
 use std::time::Duration;
 
 use tpt_nova_games_drivers::{Driver, DriverContext, DriverRegistry};
 use tpt_nova_games_math::{smoothstep, Color, Mat4, Rng, Transform, Vec2, Vec3};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
+/// How the camera maps view space to the screen.
 pub enum Projection {
-    Perspective { fov: f32, aspect: f32, near: f32, far: f32 },
-    Orthographic { left: f32, right: f32, bottom: f32, top: f32, near: f32, far: f32 },
+    /// Perspective projection with a vertical field of view.
+    Perspective {
+        /// Vertical field of view, in radians.
+        fov: f32,
+        /// Width over height.
+        aspect: f32,
+        /// Near clip distance.
+        near: f32,
+        /// Far clip distance.
+        far: f32,
+    },
+    /// Orthographic projection over a clip box.
+    Orthographic {
+        /// Left edge of the clip box.
+        left: f32,
+        /// Right edge of the clip box.
+        right: f32,
+        /// Bottom edge of the clip box.
+        bottom: f32,
+        /// Top edge of the clip box.
+        top: f32,
+        /// Near clip distance.
+        near: f32,
+        /// Far clip distance.
+        far: f32,
+    },
 }
 
 impl Projection {
+    /// The projection matrix for this projection.
     pub fn matrix(&self) -> Mat4 {
         match *self {
             Projection::Perspective { fov, aspect, near, far } => {
@@ -28,13 +56,18 @@ impl Projection {
 /// Normalised viewport rectangle in [0, 1] of the render target.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Viewport {
+    /// Left edge, as a fraction of the target width.
     pub x: f32,
+    /// Top edge, as a fraction of the target height.
     pub y: f32,
+    /// Width, as a fraction of the target width.
     pub w: f32,
+    /// Height, as a fraction of the target height.
     pub h: f32,
 }
 
 impl Viewport {
+    /// The whole render target.
     pub const FULL: Self = Self { x: 0.0, y: 0.0, w: 1.0, h: 1.0 };
 
     /// Pixel rectangle `(x, y, w, h)` inside a target of `target_w` x `target_h` pixels.
@@ -51,17 +84,24 @@ impl Viewport {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// A camera: projection, pose, viewport and the cached view-projection matrix.
 pub struct Camera {
+    /// How the scene is projected.
     pub projection: Projection,
+    /// Position and orientation.
     pub transform: Transform,
+    /// Part of the render target this camera draws into.
     pub viewport: Viewport,
+    /// Colour the viewport is cleared to.
     pub clear_color: Color,
+    /// Inactive cameras are skipped.
     pub active: bool,
     /// Cached view-projection, refreshed by [`camera_projection_system`].
     pub view_projection: Mat4,
 }
 
 impl Camera {
+    /// A camera with this projection at the origin, full viewport and black clear colour.
     pub fn new(projection: Projection) -> Self {
         Self {
             projection,
@@ -73,10 +113,12 @@ impl Camera {
         }
     }
 
+    /// Direction the camera looks.
     pub fn forward(&self) -> Vec3 {
         self.transform.forward()
     }
 
+    /// Direction to the camera's right.
     pub fn right(&self) -> Vec3 {
         self.transform.right()
     }
@@ -88,19 +130,28 @@ impl Camera {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// How a camera follows its target.
 pub enum CameraMode {
+    /// Not driven by the target; the transform is left alone.
     Free,
+    /// Trail the target at `offset`, with damping.
     Follow,
+    /// Circle the target at a distance given by `offset`, using `yaw` and `pitch`.
     Orbit,
+    /// Sit at `offset` from the target, looking along `yaw` and `pitch`.
     FirstPerson,
+    /// Sit behind the target, rotated by `yaw`, looking at it.
     ThirdPerson,
+    /// Look straight down from above the target.
     TopDown,
+    /// Look along -Z at the target from the side, keeping its x and y.
     SideScroller,
 }
 
 /// Drives a camera from a target position.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CameraController {
+    /// How the camera follows the target.
     pub mode: CameraMode,
     /// Offset from the target (meaning depends on mode; for Orbit the length is the distance).
     pub offset: Vec3,
@@ -108,10 +159,12 @@ pub struct CameraController {
     pub smoothing: f32,
     /// Yaw / pitch in radians for Orbit, FirstPerson and ThirdPerson.
     pub yaw: f32,
+    /// Pitch in radians, for `Orbit` and `FirstPerson`.
     pub pitch: f32,
 }
 
 impl CameraController {
+    /// A controller in `mode`, with a default offset and smoothing of 8 per second.
     pub fn new(mode: CameraMode) -> Self {
         Self { mode, offset: Vec3::new(0.0, 2.0, 6.0), smoothing: 8.0, yaw: 0.0, pitch: 0.0 }
     }
@@ -260,19 +313,24 @@ impl InverseRigid for Mat4 {
 /// Screen shake using trauma (0..1) squared for the amplitude, the standard perceptual curve.
 #[derive(Clone, Debug)]
 pub struct ScreenShake {
+    /// Current trauma in [0, 1]. Shake amplitude scales with its square.
     pub trauma: f32,
     /// Trauma lost per second.
     pub decay: f32,
+    /// Largest offset, in screen units.
     pub max_offset: f32,
     /// Output of the last update, applied as a view offset.
     pub offset: Vec2,
+    /// Random source for the offsets. Seeded, so shake is reproducible.
     pub rng: Rng,
 }
 
 impl ScreenShake {
+    /// Shake with the given seed and default decay.
     pub fn new(seed: u64) -> Self {
         Self { trauma: 0.0, decay: 1.5, max_offset: 0.2, offset: Vec2::ZERO, rng: Rng::new(seed) }
     }
+    /// Add `amount` of trauma, clamped to [0, 1].
     pub fn add_trauma(&mut self, amount: f32) {
         self.trauma = (self.trauma + amount).clamp(0.0, 1.0);
     }
@@ -308,14 +366,18 @@ pub fn camera_shake_system(
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
+/// How the camera moves from one pose to another.
 pub enum TransitionKind {
+    /// Jump to the new pose immediately.
     Cut,
     /// Fade out to `fade_color`, switch pose at the midpoint, fade back in.
     Fade {
+        /// Length of the fade, in seconds.
         duration: f32,
     },
     /// Blend pose from start to end with smoothstep easing.
     Blend {
+        /// Length of the blend, in seconds.
         duration: f32,
     },
 }
@@ -323,13 +385,18 @@ pub enum TransitionKind {
 /// Transition between two camera poses.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CameraTransition {
+    /// Which transition this is.
     pub kind: TransitionKind,
+    /// Pose to start from.
     pub from: Transform,
+    /// Pose to end at.
     pub to: Transform,
+    /// Seconds elapsed so far.
     pub elapsed: f32,
 }
 
 impl CameraTransition {
+    /// Begin a transition from `from` to `to`.
     pub fn start(kind: TransitionKind, from: Transform, to: Transform) -> Self {
         Self { kind, from, to, elapsed: 0.0 }
     }
@@ -341,10 +408,12 @@ impl CameraTransition {
         }
     }
 
+    /// Advance the transition by `dt`.
     pub fn advance(&mut self, dt: Duration) {
         self.elapsed = (self.elapsed + dt.as_secs_f32()).min(self.duration());
     }
 
+    /// Whether the transition has reached its end.
     pub fn finished(&self) -> bool {
         self.elapsed >= self.duration()
     }
@@ -366,9 +435,13 @@ impl CameraTransition {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// How split-screen viewports are arranged.
 pub enum SplitLayout {
+    /// Side by side, left to right.
     Horizontal,
+    /// Stacked top to bottom.
     Vertical,
+    /// A near-square grid.
     Grid,
 }
 

@@ -4,6 +4,8 @@
 //! This crate computes mix parameters; it does not open an output device. A backend (cpal/ALSA)
 //! consumes [`MixOutput`] and [`AudioStream`] chunks. Backend wiring is not in this crate yet.
 
+#![warn(missing_docs)]
+
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -13,17 +15,22 @@ use tpt_nova_games_math::{clamp01, Aabb, Vec3};
 /// Speed of sound in air, m/s, used by the Doppler calculation.
 pub const SPEED_OF_SOUND: f32 = 343.0;
 
+/// Index of a clip in a `ClipStore`.
 pub type AudioClipId = u32;
 
 /// Interleaved f32 PCM samples.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AudioBuffer {
+    /// Interleaved samples: one `f32` per channel per frame.
     pub samples: Vec<f32>,
+    /// Number of interleaved channels.
     pub channels: u8,
+    /// Samples per second, per channel.
     pub sample_rate: u32,
 }
 
 impl AudioBuffer {
+    /// Number of frames: samples divided by channels.
     pub fn frames(&self) -> usize {
         if self.channels == 0 {
             0
@@ -34,14 +41,20 @@ impl AudioBuffer {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// A decoded clip, shared between sources without copying.
 pub struct AudioClip {
+    /// Decoded samples.
     pub data: Arc<AudioBuffer>,
+    /// Samples per second.
     pub sample_rate: u32,
+    /// Interleaved channel count.
     pub channels: u8,
+    /// Length of the clip.
     pub duration: Duration,
 }
 
 impl AudioClip {
+    /// Build a clip from decoded samples, deriving its format and length.
     pub fn new(buffer: AudioBuffer) -> Self {
         let sample_rate = buffer.sample_rate;
         let channels = buffer.channels;
@@ -57,10 +70,12 @@ pub struct ClipStore {
 }
 
 impl ClipStore {
+    /// Add a clip and return its id.
     pub fn insert(&mut self, clip: AudioClip) -> AudioClipId {
         self.clips.push(Some(clip));
         (self.clips.len() - 1) as AudioClipId
     }
+    /// The clip with this id, if it exists.
     pub fn get(&self, id: AudioClipId) -> Option<&AudioClip> {
         self.clips.get(id as usize)?.as_ref()
     }
@@ -77,18 +92,26 @@ impl ClipStore {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Whether a source is playing.
 pub enum AudioPlaybackState {
+    /// Not playing.
     Stopped,
+    /// Playing: the playhead advances.
     Playing,
+    /// Held at the current playhead.
     Paused,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
+/// The listening point: where sound is heard from.
 pub struct AudioListener {
+    /// Position in world space.
     pub position: Vec3,
+    /// Velocity in world units per second, for the Doppler effect.
     pub velocity: Vec3,
     /// (forward, up)
     pub orientation: (Vec3, Vec3),
+    /// Overall listener gain.
     pub volume: f32,
 }
 
@@ -99,22 +122,34 @@ impl Default for AudioListener {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
+/// A sound emitter.
 pub struct AudioSource {
+    /// Id of the clip to play.
     pub clip: AudioClipId,
+    /// Position in world space.
     pub position: Vec3,
+    /// Velocity in world units per second, for the Doppler effect.
     pub velocity: Vec3,
+    /// Gain applied to this source.
     pub volume: f32,
+    /// Playback speed multiplier. Also shifts pitch.
     pub pitch: f32,
+    /// Whether playback wraps at the end.
     pub looping: bool,
+    /// Whether to apply distance, pan and Doppler.
     pub spatial: bool,
+    /// Distance within which the source plays at full gain.
     pub min_distance: f32,
+    /// Distance beyond which the source is silent.
     pub max_distance: f32,
+    /// Playback state.
     pub state: AudioPlaybackState,
     /// Playhead in seconds.
     pub playhead: f32,
 }
 
 impl AudioSource {
+    /// A stopped, non-looping source for `clip`, with unit volume and spatialisation on.
     pub fn new(clip: AudioClipId) -> Self {
         Self {
             clip,
@@ -131,6 +166,7 @@ impl AudioSource {
         }
     }
 
+    /// Start, or resume, playback.
     pub fn play(&mut self) {
         self.state = AudioPlaybackState::Playing;
     }
@@ -176,8 +212,11 @@ pub fn audio_source_update_system(source: &mut AudioSource, clip_duration: Durat
 /// Distance attenuation parameters and output, hot-swappable through `Driver<Attenuation>`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Attenuation {
+    /// Distance from the listener to the source.
     pub distance: f32,
+    /// Distance within which the gain is full.
     pub min_distance: f32,
+    /// Distance beyond which the gain is zero.
     pub max_distance: f32,
     /// Output gain in [0, 1].
     pub gain: f32,
@@ -219,8 +258,11 @@ impl Driver<Attenuation> for LinearDistanceDriver {
 pub struct Spatialization {
     /// Direction of the source relative to the listener: -1 left, +1 right.
     pub pan: f32,
+    /// Gain for the left channel.
     pub left: f32,
+    /// Gain for the right channel.
     pub right: f32,
+    /// Pitch multiplier from the Doppler effect.
     pub pitch: f32,
 }
 
@@ -242,11 +284,15 @@ impl Driver<Spatialization> for EqualPowerPanDriver {
 /// Final mix parameters for one source, consumed by the backend.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MixOutput {
+    /// Final gain for the left channel.
     pub left: f32,
+    /// Final gain for the right channel.
     pub right: f32,
+    /// Playback pitch: the source's pitch times the Doppler factor.
     pub pitch: f32,
     /// Low-pass cutoff in Hz from occlusion or zones. `None` = unfiltered.
     pub lowpass_hz: Option<f32>,
+    /// Reverb wet mix, in [0, 1].
     pub wet: f32,
 }
 
@@ -329,15 +375,18 @@ pub fn audio_mix_system(
 /// Region that changes the sound of sources inside it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AudioZone {
+    /// The region the zone covers.
     pub bounds: Aabb,
     /// Reverb wet mix in [0, 1].
     pub reverb_wet: f32,
+    /// Low-pass cutoff inside the zone, in Hz.
     pub lowpass_hz: f32,
 }
 
 /// Streams a clip in fixed-size chunks so large files never need to be fully decoded at once.
 #[derive(Clone, Debug)]
 pub struct AudioStream {
+    /// The buffer being streamed.
     pub clip: Arc<AudioBuffer>,
     /// Frames per chunk.
     pub chunk_frames: usize,
@@ -345,6 +394,7 @@ pub struct AudioStream {
 }
 
 impl AudioStream {
+    /// Stream `clip` in chunks of `chunk_frames` frames.
     pub fn new(clip: Arc<AudioBuffer>, chunk_frames: usize) -> Self {
         Self { clip, chunk_frames: chunk_frames.max(1), cursor_frame: 0 }
     }
@@ -362,6 +412,7 @@ impl AudioStream {
         Some(slice)
     }
 
+    /// Start again from the first frame.
     pub fn rewind(&mut self) {
         self.cursor_frame = 0;
     }

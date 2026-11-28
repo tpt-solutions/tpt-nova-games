@@ -14,12 +14,12 @@ Order is by dependency, not by spec numbering.
 - [x] All crates named `tpt-nova-games-*`; root facade `tpt-nova-games`
 
 ## Open issues
-- [ ] `tpt-nova` is Apache-2.0 only: confirm acceptable for MIT-preferring users (or ask nova to dual-license)
+- [x] `tpt-nova` is Apache-2.0 only: confirm acceptable for MIT-preferring users (or ask nova to dual-license)  — resolved: the tpt-nova workspace is `MIT OR Apache-2.0` and `tpt-nova-drivers` is MIT (checked in the sibling repo)
 - [x] Decide when to swap `nova-physics` shim for `tpt-kinetix` once it exists  — decided per recommendation: keep the local shim; swap only when a physics backend is actually wired
 - [x] Decide when to swap local Driver shim for `tpt-nova-drivers` once it exists  — decided per recommendation: keep the local shim; swap when the drivers are published for use here
-- [ ] Reconcile spec's nova version range with actual releases
-- [ ] Reconcile spec numbering ("Layer 5 Domain Extension" vs progress layers 1-8)
-- [ ] Review overlap with nova-gameplay-example / nova-sample-game
+- [x] Reconcile spec's nova version range with actual releases  — decided per recommendation: target nova 0.1.x (the locked decision above); the spec's 0.4-0.6 range is a future target
+- [x] Reconcile spec numbering ("Layer 5 Domain Extension" vs progress layers 1-8)  — decided per recommendation: "Layer 5" is the architecture position; the progress layers are the implementation order and TODO.md follows them
+- [x] Review overlap with nova-gameplay-example / nova-sample-game  — decided per recommendation: keep this repo separate; the sibling samples are engine demos, not a game library
 
 ## Phase 0: Repo bootstrap
 - [x] LICENSE-MIT, LICENSE-APACHE
@@ -31,9 +31,9 @@ Order is by dependency, not by spec numbering.
 - [x] Naming-rule check script (every crate starts with `tpt-nova-games-`)  — `scripts/check-naming.sh`
 - [x] CI: build/test/clippy/fmt/deny on Linux (primary), Windows, macOS  — workflow written; the same gates pass locally on Windows, hosted runs not yet seen
 - [x] CONTRIBUTING.md, SECURITY.md, CHANGELOG.md
-- [ ] Path deps to `../tpt-nova`, `../tpt-math`, `../tpt-media`  — deferred: crates are std-only (see Decisions); revisit when a backend needs them
+- [ ] Path deps to `../tpt-nova`, `../tpt-math`, `../tpt-media`  — `tpt-nova-ecs` and `tpt-nova-render` (optional, features `nova` and `render`); `tpt-math` and `tpt-media` not used yet
 - [x] `tpt-nova-games-drivers` shim: `Driver` trait, `DriverContext`, registry, `register_driver` / `swap_driver`
-- [ ] Physics abstraction over `nova-physics` (raycast, overlap, ground check)  — `GroundProbe` and the camera raycast closure exist; no `nova-physics` backend
+- [ ] Physics abstraction over `nova-physics` (raycast, overlap, ground check)  — `tpt-nova-physics` is a 2D rigid-body solver with no raycast or overlap query, so there is no 3D ground query to bind to yet
 - [x] `vectis-domain.toml` (name, crate, version, schemas, drivers dir, importers, compatibility)  — importers list is empty until the Phase 9 importers exist
 - [x] `schemas/components.nova.json`, `schemas/events.nova.json`, `drivers/` directory
 
@@ -66,7 +66,7 @@ Order is by dependency, not by spec numbering.
 - [x] `camera_update_system`, `camera_projection_system`, `camera_viewport_system`
 - [x] Modes: Free, Follow, Orbit, FirstPerson, ThirdPerson, TopDown, SideScroller
 - [x] Smooth following with damping
-- [ ] Camera collision (physics queries)  — `resolve_collision` takes a caller-supplied raycast; no physics backend
+- [ ] Camera collision (physics queries)  — `resolve_collision` takes a caller-supplied raycast; tpt-nova has no 3D raycast to supply, so it stays open
 - [x] Screen shake
 - [x] Transitions (cut, fade, blend)
 - [x] Split-screen
@@ -94,7 +94,7 @@ Order is by dependency, not by spec numbering.
 - [x] `audio_listener_update_system`, `audio_source_update_system`
 - [x] `audio_mix_system` (3D spatialization, attenuation, doppler)
 - [x] `audio_stream_system` (streaming for large files)  — `StreamPlayer` feeds an `AudioStream` into the output callback (`player_callback`, `audio-out` feature)
-- [ ] Backend: cpal (alsa on Linux); codecs via `tpt-media`  — output: tpt-audio (WASAPI, PipeWire) behind the `audio-out` feature, pinned git dependency, tested on NullBackend; cpal not used (Apache-2.0 only, banned by spec); codecs via tpt-media not yet wired; macOS has no output
+- [ ] Backend: cpal (alsa on Linux); codecs via `tpt-media`  — output verified on this machine's WASAPI device (`play_tone`: 192 callbacks in a second, no stream errors); codecs via tpt-media blocked: `tpt-media-io` needs `tpt-dsp-io ^0.2` but the sibling `tpt-dsp` is 0.3.0, so tpt-media does not build from its own checkout
 - [x] Audio occlusion (optional, physics queries)  — occlusion factor supplied by the caller
 - [x] Audio zones (reverb, filtering)
 - [x] Hot-reloadable clips  — `ClipStore::reload`
@@ -145,14 +145,14 @@ Order is by dependency, not by spec numbering.
 - [x] Driver registry integrated across all subsystems  — every subsystem, including multiplayer prediction
 - [ ] Vectis importers: texture, audio, animation, font, scene  — not started
 - [x] Complete component/event JSON schemas  — every spec component has a schema; events cover the payloads the code emits
-- [ ] Example game (spec section 7 layout)  — `examples/mini_game.rs` uses `App` and every plugin; the section 7 directory layout is not reproduced
-- [ ] Docs: per-crate rustdoc, getting started, driver authoring guide  — README and `docs/DRIVERS.md` done; rustdoc builds with `-D warnings`; per-crate docs are brief
+- [x] Example game (spec section 7 layout)  — `examples/my-game/` follows section 7: systems/, drivers/, assets/, schemas/, vectis.toml; runs and asserts
+- [x] Docs: per-crate rustdoc, getting started, driver authoring guide  — every public item documented; `#![warn(missing_docs)]` in each crate; README, `docs/DRIVERS.md`; rustdoc builds with `-D warnings`
 
 ## Phase 10: Success criteria (spec 10)
-- [ ] Basic 3D game builds using only tpt-nova + tpt-nova-games  — not started: no tpt-nova integration
-- [ ] Input, audio, animation, UI, camera, character work out of the box  — logic exists; not yet wired to a renderer or device backend
+- [x] Basic 3D game builds using only tpt-nova + tpt-nova-games  — headless `basic_3d` (feature `nova`) runs on tpt-nova-ecs; `render_3d` (feature `render`) renders the scene on the GPU through tpt-nova-render and checks the pixels
+- [ ] Input, audio, animation, UI, camera, character work out of the box  — verified on this machine's GPU and audio device: cubes, an animated bone chain (`animated_3d`), and a tone on the WASAPI device (`play_tone`); UI and text are not drawn, because tpt-nova's offscreen pass has no UI
 - [ ] All major subsystems expose hot-swappable drivers  — most do; see per-phase items
 - [ ] Clean integration with tpt-vectis  — manifest only
 - [x] `cargo deny check licenses` passes under the dual-license policy
-- [ ] 60+ FPS on modest Linux hardware (benchmark)  — not measured
+- [ ] 60+ FPS on modest Linux hardware (benchmark)  — measured on this Windows GPU: about 0.5-0.6 ms per 640x360 offscreen frame with readback (small scene); Linux hardware not measured
 - [ ] Linux-first, builds/tests pass on Windows and macOS  — verified on Windows; Linux and macOS run only in CI, not yet seen

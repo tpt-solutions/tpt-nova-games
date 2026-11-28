@@ -1,0 +1,14 @@
+# Game-level Vectis manifest (spec section 7). The engine's domain manifest is vectis-domain.toml at the repo root.
+
+[game]
+name = "my-game"
+domain = "tpt-nova-games"
+
+[assets]
+root = "assets"
+
+[drivers]
+directory = "drivers"
+
+[schemas]
+directory = "schemas"

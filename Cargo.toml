@@ -1,0 +1,44 @@
+[package]
+name = "tpt-nova-games"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+authors = ["TPT Solutions"]
+description = "Game domain extension for tpt-nova: input, audio, animation, UI, camera, character, multiplayer and game loop"
+readme = "README.md"
+rust-version = "1.75"
+
+[workspace]
+resolver = "2"
+members = [
+    "crates/tpt-nova-games-math",
+    "crates/tpt-nova-games-drivers",
+    "crates/tpt-nova-games-loop",
+    "crates/tpt-nova-games-input",
+    "crates/tpt-nova-games-camera",
+    "crates/tpt-nova-games-character",
+    "crates/tpt-nova-games-audio",
+    "crates/tpt-nova-games-animation",
+    "crates/tpt-nova-games-ui",
+    "crates/tpt-nova-games-multiplayer",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+authors = ["TPT Solutions"]
+repository = "https://github.com/tpt-solutions/tpt-nova-games"
+rust-version = "1.75"
+
+[dependencies]
+tpt-nova-games-math = { path = "crates/tpt-nova-games-math" }
+tpt-nova-games-drivers = { path = "crates/tpt-nova-games-drivers" }
+tpt-nova-games-loop = { path = "crates/tpt-nova-games-loop" }
+tpt-nova-games-input = { path = "crates/tpt-nova-games-input" }
+tpt-nova-games-camera = { path = "crates/tpt-nova-games-camera" }
+tpt-nova-games-character = { path = "crates/tpt-nova-games-character" }
+tpt-nova-games-audio = { path = "crates/tpt-nova-games-audio" }
+tpt-nova-games-animation = { path = "crates/tpt-nova-games-animation" }
+tpt-nova-games-ui = { path = "crates/tpt-nova-games-ui" }
+tpt-nova-games-multiplayer = { path = "crates/tpt-nova-games-multiplayer" }

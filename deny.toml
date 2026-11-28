@@ -15,6 +15,9 @@ allow = [
     "ISC",
     "Zlib",
     "BSL-1.0",
+    # Permissive and OSI-approved, but not in spec section 8. Pulled in by unicode-ident through serde_derive
+    # (tpt-nova-ecs, the optional nova feature). Added deliberately; revisit if the spec list is updated.
+    "Unicode-3.0",
 ]
 # Copyleft (GPL, AGPL, LGPL, MPL, SSPL) is rejected implicitly: anything not in `allow` fails.
 

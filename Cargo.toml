@@ -8,6 +8,15 @@ description = "Game domain extension for tpt-nova: input, audio, animation, UI, 
 readme = "README.md"
 rust-version = "1.75"
 
+[features]
+default = []
+# Bridge to tpt-nova's ECS (sibling checkout at ../tpt-nova). Needed by the `basic_3d` example.
+nova = ["dep:tpt-nova-ecs"]
+# Offscreen GPU rendering through tpt-nova-render (wgpu). Needs a GPU adapter at run time.
+render = ["nova", "dep:tpt-nova-render"]
+# Real playback through tpt-audio's OS backends (WASAPI on Windows, PipeWire on Linux).
+audio-out = ["tpt-nova-games-audio/audio-out"]
+
 [workspace]
 resolver = "2"
 members = [
@@ -42,3 +51,21 @@ tpt-nova-games-audio = { path = "crates/tpt-nova-games-audio" }
 tpt-nova-games-animation = { path = "crates/tpt-nova-games-animation" }
 tpt-nova-games-ui = { path = "crates/tpt-nova-games-ui" }
 tpt-nova-games-multiplayer = { path = "crates/tpt-nova-games-multiplayer" }
+tpt-nova-ecs = { path = "../tpt-nova/crates/tpt-nova-ecs", optional = true }
+tpt-nova-render = { path = "../tpt-nova/crates/tpt-nova-render", optional = true }
+
+[[example]]
+name = "basic_3d"
+required-features = ["nova"]
+
+[[example]]
+name = "render_3d"
+required-features = ["render"]
+
+[[example]]
+name = "animated_3d"
+required-features = ["render"]
+
+[[example]]
+name = "play_tone"
+required-features = ["audio-out"]

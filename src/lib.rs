@@ -25,6 +25,10 @@ pub use tpt_nova_games_math as math;
 pub use tpt_nova_games_multiplayer as multiplayer;
 pub use tpt_nova_games_ui as ui;
 
+/// Bridge to tpt-nova's ECS, enabled with the `nova` feature.
+#[cfg(feature = "nova")]
+pub mod nova;
+
 /// Common imports for game code.
 pub mod prelude {
     pub use crate::animation::AnimationPlugin;

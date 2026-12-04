@@ -31,6 +31,13 @@ jobs:
           path: tpt-media
       - name: Place tpt-media beside the workspace (Cargo path is ../../../tpt-media)
         run: cp -r "$GITHUB_WORKSPACE/tpt-media" "$GITHUB_WORKSPACE/../tpt-media"
+      - name: Check out tpt-dsp (path dependency of tpt-media's tpt-media-io, via ../tpt-dsp)
+        uses: actions/checkout@v4
+        with:
+          repository: tpt-solutions/tpt-dsp
+          path: tpt-dsp
+      - name: Place tpt-dsp beside the workspace (tpt-media's Cargo path is ../tpt-dsp)
+        run: cp -r "$GITHUB_WORKSPACE/tpt-dsp" "$GITHUB_WORKSPACE/../tpt-dsp"
       - name: Check out tpt-vectis (path dependency of the vectis features)
         uses: actions/checkout@v4
         with:
@@ -81,6 +88,13 @@ jobs:
           path: tpt-media
       - name: Place tpt-media beside the workspace (Cargo path is ../../../tpt-media)
         run: cp -r "$GITHUB_WORKSPACE/tpt-media" "$GITHUB_WORKSPACE/../tpt-media"
+      - name: Check out tpt-dsp (path dependency of tpt-media's tpt-media-io, via ../tpt-dsp)
+        uses: actions/checkout@v4
+        with:
+          repository: tpt-solutions/tpt-dsp
+          path: tpt-dsp
+      - name: Place tpt-dsp beside the workspace (tpt-media's Cargo path is ../tpt-dsp)
+        run: cp -r "$GITHUB_WORKSPACE/tpt-dsp" "$GITHUB_WORKSPACE/../tpt-dsp"
       - name: Check out tpt-vectis (path dependency of the vectis features)
         uses: actions/checkout@v4
         with:

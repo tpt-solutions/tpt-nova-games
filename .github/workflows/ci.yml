@@ -21,7 +21,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: tpt-solutions/tpt-nova
-          path: ../tpt-nova
+          path: tpt-nova
+      - name: Place tpt-nova beside the workspace (Cargo path is ../tpt-nova)
+        run: cp -r "$GITHUB_WORKSPACE/tpt-nova" "$GITHUB_WORKSPACE/../tpt-nova"
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -55,7 +57,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: tpt-solutions/tpt-nova
-          path: ../tpt-nova
+          path: tpt-nova
+      - name: Place tpt-nova beside the workspace (Cargo path is ../tpt-nova)
+        run: cp -r "$GITHUB_WORKSPACE/tpt-nova" "$GITHUB_WORKSPACE/../tpt-nova"
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check licenses

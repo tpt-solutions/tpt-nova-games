@@ -6,6 +6,9 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 description = "Game loop timing for tpt-nova-games: fixed/variable stepping, pause, time scale"
+readme = "README.md"
+keywords = ["game-loop", "fixed-timestep", "timing", "pause", "frame-rate"]
+categories = ["game-development", "simulation"]
 
 [dependencies]
 tpt-nova-games-drivers = { path = "../tpt-nova-games-drivers" }

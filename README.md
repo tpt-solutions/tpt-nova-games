@@ -7,7 +7,7 @@ engine. Rendering, physics and asset import live in other crates.
 - Design spec: [spec.txt](spec.txt)
 - Build checklist: [TODO.md](TODO.md)
 - Driver authoring guide: [docs/DRIVERS.md](docs/DRIVERS.md)
-- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) · Security: [SECURITY.md](SECURITY.md) · Changes: [CHANGELOG.md](CHANGELOG.md)
+- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) · Changes: [CHANGELOG.md](CHANGELOG.md)
 
 License: **MIT OR Apache-2.0**, © TPT Solutions.
 

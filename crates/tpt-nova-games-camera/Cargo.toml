@@ -6,6 +6,9 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 description = "Camera modes, damping, collision, shake, transitions and split-screen for tpt-nova-games"
+readme = "README.md"
+keywords = ["camera", "split-screen", "screen-shake", "3d", "game"]
+categories = ["game-development", "graphics"]
 
 [dependencies]
 tpt-nova-games-math = { path = "../tpt-nova-games-math" }

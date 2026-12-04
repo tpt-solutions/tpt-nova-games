@@ -6,6 +6,9 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 description = "Action-based input, buffering, replay and hot-reloadable mappings for tpt-nova-games"
+readme = "README.md"
+keywords = ["input", "gamepad", "keyboard", "replay", "game"]
+categories = ["game-development", "hardware-support"]
 
 [features]
 default = []

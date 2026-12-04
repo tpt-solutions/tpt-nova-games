@@ -1,39 +1,20 @@
 # Contributing
 
-Thanks for helping with tpt-nova-games.
+Thanks for your interest in tpt-nova-games.
 
-## Before you start
+Contributions are accepted through GitHub issues only. Please do not open pull requests.
 
-- Read [spec.txt](spec.txt) and [TODO.md](TODO.md). Work in TODO order, because the phases depend on
-  each other (for example, camera and character rely on the drivers crate).
-- Check the naming rule: every crate starts with `tpt-nova-games-`.
-- Dependencies must be permissively licensed (MIT, Apache-2.0, BSD-2/3, ISC, Zlib, BSL-1.0). Run
-  `cargo deny check licenses` after adding one.
+## Opening an issue
 
-## Workflow
+- **Bug reports:** say what you did, what you expected, and what happened. Include the crate, the
+  command or example you ran, and your OS and Rust version.
+- **Feature requests:** describe the problem you want solved and why it matters for games built on
+  the engine. Check [spec.txt](spec.txt) and [TODO.md](TODO.md) first, since the work is planned in
+  phases.
+- **Questions:** ask them in an issue too, so the answer stays visible to others.
 
-1. Create a branch from `master`.
-2. Make your change with tests. Put pure logic in the owning crate and drive it through the public API.
-3. Run the checks:
-   ```sh
-   cargo fmt --all
-   cargo clippy --workspace --all-targets -- -D warnings
-   cargo test --workspace
-   bash scripts/check-naming.sh
-   cargo deny check licenses
-   ```
-4. Open a pull request. Describe what changed and why. Link the TODO item it closes.
-
-## Code guidelines
-
-- Systems are plain functions over components. Don't hide state in globals.
-- Put behaviour that games are expected to vary behind a `Driver<C>` and call it through
-  `DriverRegistry::run_or`.
-- Keep the simulation deterministic: no wall-clock reads and no unseeded randomness inside
-  systems. Use `tpt_nova_games_math::Rng` with an explicit seed.
-- Avoid `unwrap` and `expect` outside tests.
+Keep one topic per issue, and search existing issues before opening a new one.
 
 ## Licensing
 
-By contributing you agree that your contribution is licensed under MIT OR Apache-2.0, the same as
-the project.
+Anything you post in an issue is shared under the project's license, MIT OR Apache-2.0.

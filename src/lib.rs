@@ -29,6 +29,18 @@ pub use tpt_nova_games_ui as ui;
 #[cfg(feature = "nova")]
 pub mod nova;
 
+/// Keyboard and mouse bridge from tpt-nova-input, enabled with the `nova-input` feature.
+#[cfg(feature = "nova-input")]
+pub mod nova_input;
+
+/// Compositing UI onto rendered frames, enabled with the `render` feature.
+#[cfg(feature = "render")]
+pub mod render_ui;
+
+/// Vectis importers for the asset pipeline, enabled with the `vectis` feature.
+#[cfg(feature = "vectis")]
+pub mod vectis;
+
 /// Common imports for game code.
 pub mod prelude {
     pub use crate::animation::AnimationPlugin;

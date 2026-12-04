@@ -6,6 +6,9 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 description = "Skeletal and procedural animation, blending, events and morph targets for tpt-nova-games"
+readme = "README.md"
+keywords = ["animation", "skeletal", "blend", "inverse-kinematics", "morph-target"]
+categories = ["game-development", "graphics"]
 
 [dependencies]
 tpt-nova-games-math = { path = "../tpt-nova-games-math" }

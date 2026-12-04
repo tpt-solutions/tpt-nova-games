@@ -6,6 +6,9 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 description = "Character controller, health, inventory, triggers and quests for tpt-nova-games"
+readme = "README.md"
+keywords = ["character-controller", "health", "inventory", "quest", "game"]
+categories = ["game-development", "simulation"]
 
 [dependencies]
 tpt-nova-games-math = { path = "../tpt-nova-games-math" }

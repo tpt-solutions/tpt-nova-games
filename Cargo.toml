@@ -5,6 +5,8 @@ edition = "2021"
 license = "MIT OR Apache-2.0"
 authors = ["TPT Solutions"]
 description = "Game domain extension for tpt-nova: input, audio, animation, UI, camera, character, multiplayer and game loop"
+keywords = ["game", "gamedev", "tpt-nova", "game-loop", "drivers"]
+categories = ["game-development"]
 readme = "README.md"
 rust-version = "1.75"
 
@@ -12,10 +14,20 @@ rust-version = "1.75"
 default = []
 # Bridge to tpt-nova's ECS (sibling checkout at ../tpt-nova). Needed by the `basic_3d` example.
 nova = ["dep:tpt-nova-ecs"]
+# Keyboard and mouse state from tpt-nova-input, bridged into this crate's input layer.
+nova-input = ["nova", "dep:tpt-nova-input"]
+# Vectis importers (texture, audio, font) for the asset pipeline in ../tpt-vectis.
+vectis = ["nova", "dep:tpt-vectis-dag", "dep:tpt-nova-scene"]
+# Runs the Vectis build pipeline with this crate's importers (pulls in the tpt-vectis CLI library).
+vectis-build = ["vectis", "dep:tpt-vectis-cli"]
+# UI text: fontdue rasterises TrueType / OpenType fonts on the CPU. Fonts are loaded at run time, not bundled.
+text = ["render", "dep:fontdue"]
 # Offscreen GPU rendering through tpt-nova-render (wgpu). Needs a GPU adapter at run time.
 render = ["nova", "dep:tpt-nova-render"]
 # Real playback through tpt-audio's OS backends (WASAPI on Windows, PipeWire on Linux).
 audio-out = ["tpt-nova-games-audio/audio-out"]
+# Decoding audio files through tpt-media.
+codecs = ["tpt-nova-games-audio/codecs"]
 
 [workspace]
 resolver = "2"
@@ -52,7 +64,12 @@ tpt-nova-games-animation = { path = "crates/tpt-nova-games-animation" }
 tpt-nova-games-ui = { path = "crates/tpt-nova-games-ui" }
 tpt-nova-games-multiplayer = { path = "crates/tpt-nova-games-multiplayer" }
 tpt-nova-ecs = { path = "../tpt-nova/crates/tpt-nova-ecs", optional = true }
+tpt-nova-input = { path = "../tpt-nova/crates/tpt-nova-input", optional = true }
 tpt-nova-render = { path = "../tpt-nova/crates/tpt-nova-render", optional = true }
+tpt-vectis-dag = { path = "../tpt-vectis/crates/tpt-vectis-dag", optional = true }
+fontdue = { version = "0.9", optional = true }
+tpt-nova-scene = { path = "../tpt-nova/crates/tpt-nova-scene", optional = true }
+tpt-vectis-cli = { path = "../tpt-vectis/crates/tpt-vectis-cli", optional = true }
 
 [[example]]
 name = "basic_3d"
@@ -69,3 +86,15 @@ required-features = ["render"]
 [[example]]
 name = "play_tone"
 required-features = ["audio-out"]
+
+[[example]]
+name = "play_wav"
+required-features = ["audio-out", "codecs"]
+
+[[example]]
+name = "ui_overlay"
+required-features = ["render", "text"]
+
+[[example]]
+name = "vectis_build"
+required-features = ["vectis-build", "codecs"]

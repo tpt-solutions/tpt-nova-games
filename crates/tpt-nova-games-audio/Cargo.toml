@@ -6,14 +6,20 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 description = "Spatial audio, streaming, zones and hot-reloadable clips for tpt-nova-games"
+readme = "README.md"
+keywords = ["audio", "spatial-audio", "doppler", "streaming", "game"]
+categories = ["game-development", "multimedia::audio"]
 
 [features]
 default = []
 # Real playback via tpt-audio's OS backends (WASAPI on Windows, PipeWire on Linux). Git dependency,
 # pinned to a commit. Compiles everywhere; no output on macOS yet.
 audio-out = ["dep:tpt-av-audio-io"]
+# Decoding through tpt-media (path dependency on the sibling checkout at ../tpt-media).
+codecs = ["dep:tpt-media-io"]
 
 [dependencies]
 tpt-av-audio-io = { git = "https://github.com/tpt-solutions/tpt-audio", rev = "7268ccbb350b0f5dc77f71906cbe6cc5d59e1af5", optional = true }
 tpt-nova-games-math = { path = "../tpt-nova-games-math" }
 tpt-nova-games-drivers = { path = "../tpt-nova-games-drivers" }
+tpt-media-io = { path = "../../../tpt-media/crates/tpt-media-io", optional = true }

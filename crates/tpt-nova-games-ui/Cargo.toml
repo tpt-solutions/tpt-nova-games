@@ -6,6 +6,9 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 description = "Retained-mode UI tree, layout, interaction, theming and declarative definitions for tpt-nova-games"
+readme = "README.md"
+keywords = ["ui", "gui", "layout", "retained-mode", "game"]
+categories = ["game-development", "gui"]
 
 [dependencies]
 tpt-nova-games-math = { path = "../tpt-nova-games-math" }

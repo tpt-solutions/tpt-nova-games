@@ -6,5 +6,8 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 description = "Hot-swappable driver registry for tpt-nova-games (local shim for tpt-nova-drivers)"
+readme = "README.md"
+keywords = ["drivers", "plugin", "hot-reload", "registry", "game"]
+categories = ["game-development", "data-structures"]
 
 [dependencies]

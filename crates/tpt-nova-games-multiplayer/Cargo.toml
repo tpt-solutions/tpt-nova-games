@@ -6,6 +6,9 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 description = "Client-server replication, prediction, reconciliation and interpolation for tpt-nova-games"
+readme = "README.md"
+keywords = ["multiplayer", "networking", "netcode", "prediction", "replication"]
+categories = ["game-development", "network-programming"]
 
 [dependencies]
 tpt-nova-games-math = { path = "../tpt-nova-games-math" }

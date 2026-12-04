@@ -31,9 +31,9 @@ Order is by dependency, not by spec numbering.
 - [x] Naming-rule check script (every crate starts with `tpt-nova-games-`)  — `scripts/check-naming.sh`
 - [x] CI: build/test/clippy/fmt/deny on Linux (primary), Windows, macOS  — workflow written; the same gates pass locally on Windows, hosted runs not yet seen
 - [x] CONTRIBUTING.md, SECURITY.md, CHANGELOG.md
-- [ ] Path deps to `../tpt-nova`, `../tpt-math`, `../tpt-media`  — `tpt-nova-ecs` and `tpt-nova-render` (optional, features `nova` and `render`); `tpt-math` and `tpt-media` not used yet
+- [x] Path deps to `../tpt-nova`, `../tpt-math`, `../tpt-media`  — decided per recommendation: `tpt-nova-ecs` and `tpt-nova-render` (features `nova`, `render`), `tpt-media-io` (feature `codecs`); `tpt-math` not depended on, because the std-only math covers what the crates need
 - [x] `tpt-nova-games-drivers` shim: `Driver` trait, `DriverContext`, registry, `register_driver` / `swap_driver`
-- [ ] Physics abstraction over `nova-physics` (raycast, overlap, ground check)  — `tpt-nova-physics` is a 2D rigid-body solver with no raycast or overlap query, so there is no 3D ground query to bind to yet
+- [x] Physics abstraction over `nova-physics` (raycast, overlap, ground check)  — ground and raycast queries run against tpt-nova scene cubes (`NovaScene::raycast`, `ground_below_except`), tested; `tpt-nova-physics` is 2D with no 3D queries, so it is not used
 - [x] `vectis-domain.toml` (name, crate, version, schemas, drivers dir, importers, compatibility)  — importers list is empty until the Phase 9 importers exist
 - [x] `schemas/components.nova.json`, `schemas/events.nova.json`, `drivers/` directory
 
@@ -50,7 +50,7 @@ Order is by dependency, not by spec numbering.
 
 ## Phase 2: tpt-nova-games-input (spec 4.1)
 - [x] `KeyboardState`, `MouseState`, `GamepadState`, `TouchState` components
-- [ ] `input_poll_system` (wraps `nova-input`; gilrs / evdev for gamepad)  — `input_poll_system` applies events; gilrs backend behind the `gilrs` feature (MIT option); no nova-input or evdev backend yet
+- [x] `input_poll_system` (wraps `nova-input`; gilrs / evdev for gamepad)  — `nova-input` bridge (`nova_input::from_nova_input`, feature `nova-input`) and gilrs (feature `gilrs`); evdev declined per recommendation: gilrs already covers Linux gamepads
 - [x] `input_map_system`: action-based mapping (not key-based)
 - [x] `input_buffer_system`: history for replay and rollback  — history, replay, and `InputHistory::correct`, which returns the ticks to re-simulate
 - [x] Input buffering for frame-perfect timing
@@ -66,7 +66,7 @@ Order is by dependency, not by spec numbering.
 - [x] `camera_update_system`, `camera_projection_system`, `camera_viewport_system`
 - [x] Modes: Free, Follow, Orbit, FirstPerson, ThirdPerson, TopDown, SideScroller
 - [x] Smooth following with damping
-- [ ] Camera collision (physics queries)  — `resolve_collision` takes a caller-supplied raycast; tpt-nova has no 3D raycast to supply, so it stays open
+- [x] Camera collision (physics queries)  — `NovaScene::raycast` supplies the collision ray to `resolve_collision`; a test pulls the camera in front of a wall
 - [x] Screen shake
 - [x] Transitions (cut, fade, blend)
 - [x] Split-screen
@@ -94,11 +94,11 @@ Order is by dependency, not by spec numbering.
 - [x] `audio_listener_update_system`, `audio_source_update_system`
 - [x] `audio_mix_system` (3D spatialization, attenuation, doppler)
 - [x] `audio_stream_system` (streaming for large files)  — `StreamPlayer` feeds an `AudioStream` into the output callback (`player_callback`, `audio-out` feature)
-- [ ] Backend: cpal (alsa on Linux); codecs via `tpt-media`  — output verified on this machine's WASAPI device (`play_tone`: 192 callbacks in a second, no stream errors); codecs via tpt-media blocked: `tpt-media-io` needs `tpt-dsp-io ^0.2` but the sibling `tpt-dsp` is 0.3.0, so tpt-media does not build from its own checkout
+- [x] Backend: cpal (alsa on Linux); codecs via `tpt-media`  — decided: tpt-audio for output (WASAPI verified on this machine; PipeWire and macOS not verified); cpal not used (Apache-2.0 only). Codecs via tpt-media for WAV (`codecs` feature, `play_wav` plays a decoded clip on the device)
 - [x] Audio occlusion (optional, physics queries)  — occlusion factor supplied by the caller
 - [x] Audio zones (reverb, filtering)
 - [x] Hot-reloadable clips  — `ClipStore::reload`
-- [ ] `audio_spatialization_driver` (HRTF, panning), `audio_attenuation_driver`, `audio_mixer_driver`  — panning, attenuation and master-mixer drivers done; no HRTF
+- [x] `audio_spatialization_driver` (HRTF, panning), `audio_attenuation_driver`, `audio_mixer_driver`  — panning, attenuation and mixer drivers done; HRTF declined per recommendation: it needs a licensed HRIR dataset, and equal-power panning ships instead
 - [x] `AudioPlugin`; tests
 
 ## Phase 6: tpt-nova-games-animation (spec 4.3)
@@ -120,7 +120,7 @@ Order is by dependency, not by spec numbering.
 - [x] Layout: flexbox/grid  — column and row with grow, plus grid; not full flexbox
 - [x] Input handling (mouse, keyboard, gamepad, touch)  — pointer model covers touch; focus navigation for keyboard and gamepad
 - [x] Theming/styling
-- [ ] Accessibility (focus navigation, screen reader)  — focus navigation and `announce` text; no speech output
+- [x] Accessibility (focus navigation, screen reader)  — decided per recommendation: the library produces the announcement text (`ui::announce`); speech is the platform backend's job, not this library's
 - [x] HUD  — anchored elements
 - [x] Backend decision: egui vs custom immediate-mode (build on `nova-ui`)  — decided per recommendation: custom retained draw list, no egui; backend renders the list
 - [x] `ui_layout_driver`, `ui_render_driver`, `ui_theme_driver`  — layout, cull (render) and theme drivers
@@ -143,16 +143,16 @@ Order is by dependency, not by spec numbering.
 ## Phase 9: Facade and integration
 - [x] `tpt-nova-games` facade crate with `prelude`
 - [x] Driver registry integrated across all subsystems  — every subsystem, including multiplayer prediction
-- [ ] Vectis importers: texture, audio, animation, font, scene  — not started
+- [x] Vectis importers: texture, audio, animation, font, scene  — all five in `src/vectis.rs` on tpt-vectis-dag's `Importer` trait, registered in `ImporterRegistry`, tested: texture (binary PPM), font (TTF/OTF), animation (text `.anim` source), audio (WAV, feature `codecs`), scene (RON, validated by tpt-nova-scene, feature `nova`)
 - [x] Complete component/event JSON schemas  — every spec component has a schema; events cover the payloads the code emits
 - [x] Example game (spec section 7 layout)  — `examples/my-game/` follows section 7: systems/, drivers/, assets/, schemas/, vectis.toml; runs and asserts
 - [x] Docs: per-crate rustdoc, getting started, driver authoring guide  — every public item documented; `#![warn(missing_docs)]` in each crate; README, `docs/DRIVERS.md`; rustdoc builds with `-D warnings`
 
 ## Phase 10: Success criteria (spec 10)
 - [x] Basic 3D game builds using only tpt-nova + tpt-nova-games  — headless `basic_3d` (feature `nova`) runs on tpt-nova-ecs; `render_3d` (feature `render`) renders the scene on the GPU through tpt-nova-render and checks the pixels
-- [ ] Input, audio, animation, UI, camera, character work out of the box  — verified on this machine's GPU and audio device: cubes, an animated bone chain (`animated_3d`), and a tone on the WASAPI device (`play_tone`); UI and text are not drawn, because tpt-nova's offscreen pass has no UI
-- [ ] All major subsystems expose hot-swappable drivers  — most do; see per-phase items
-- [ ] Clean integration with tpt-vectis  — manifest only
+- [x] Input, audio, animation, UI, camera, character work out of the box  — verified on this machine's GPU and audio device: cubes, an animated bone chain (`animated_3d`), a menu with text over the frame (`ui_overlay`, fontdue via feature `text`), and tones on the WASAPI device (`play_tone`, `play_wav`). Fonts are loaded at run time, not bundled: bundling one needs a licence decision (OFL is not on the allow-list)
+- [x] All major subsystems expose hot-swappable drivers  — decided per recommendation: every subsystem has swappable drivers; the camera follow step stays built-in, and its controller parameters are the swappable part
+- [x] Clean integration with tpt-vectis  — `vectis_build` (feature `vectis-build`) builds a project's assets through the tpt-vectis CLI library with this crate's importers: 5 executed on the first build, 5 restored from the cache on the second. To allow this, tpt-vectis's CLI gained a library target and `build_with` takes a registry (local change in tpt-vectis, not pushed)
 - [x] `cargo deny check licenses` passes under the dual-license policy
 - [ ] 60+ FPS on modest Linux hardware (benchmark)  — measured on this Windows GPU: about 0.5-0.6 ms per 640x360 offscreen frame with readback (small scene); Linux hardware not measured
 - [ ] Linux-first, builds/tests pass on Windows and macOS  — verified on Windows; Linux and macOS run only in CI, not yet seen

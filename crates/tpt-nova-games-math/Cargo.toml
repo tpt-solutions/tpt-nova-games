@@ -6,5 +6,8 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 description = "Shared math, colour and RNG primitives for tpt-nova-games"
+readme = "README.md"
+keywords = ["math", "vector", "quaternion", "matrix", "rng"]
+categories = ["game-development", "mathematics"]
 
 [dependencies]

@@ -9,7 +9,7 @@ use std::time::Duration;
 use tpt_nova_games::camera::{camera_update_system, Camera, CameraController, CameraMode, Projection};
 use tpt_nova_games::character::{
     character_controller_system, character_ground_check_system, CharacterController, CharacterShape, Gravity,
-    GroundHit, MoveInput,
+    MoveInput,
 };
 use tpt_nova_games::input::input_poll_system;
 use tpt_nova_games::nova::NovaScene;
@@ -37,12 +37,12 @@ fn main() {
 
     // The tpt-nova world holds the ground, the player and the camera.
     let mut scene = NovaScene::new();
-    let ground = scene.spawn_at(Transform {
+    let ground = scene.spawn_cube(Transform {
         translation: Vec3::new(0.0, -0.5, 0.0),
         scale: Vec3::new(40.0, 1.0, 4.0),
         ..Transform::default()
     });
-    let player = scene.spawn_at(Transform::default());
+    let player = scene.spawn_cube(Transform::default());
 
     // Game state.
     let step = Duration::from_secs_f64(1.0 / 60.0);
@@ -51,7 +51,6 @@ fn main() {
     ctx.insert(Gravity::default());
     let map = InputMap::parse("right = Right\n").unwrap();
     let mut input = InputState::default();
-    let ground_probe = |_p: Vec3| Some(GroundHit { height: 0.0, normal: Vec3::Y });
     let mut hero = CharacterController::new(CharacterShape::Capsule { radius: 0.4, height: 1.8 });
     let mut cam =
         Camera::new(Projection::Perspective { fov: 1.0, aspect: 16.0 / 9.0, near: 0.1, far: 200.0 });
@@ -73,7 +72,11 @@ fn main() {
 
         let report = clock.advance_with(reg, &ctx, step);
         for _ in 0..report.fixed_steps {
-            character_ground_check_system(&mut hero, &ground_probe, 0.05);
+            character_ground_check_system(
+                &mut hero,
+                &|p: Vec3| scene.ground_below_except(p, Some(player)),
+                0.05,
+            );
             character_controller_system(reg, &ctx, &mut hero, step);
         }
         camera_update_system(reg, &ctx, &mut cam, &mut cam_ctl, Some(hero.position), step);
@@ -93,6 +96,7 @@ fn main() {
     assert_eq!(scene.world().entity_count(), 3, "ground, player and camera");
     assert!((nova_player - hero.position).length() < 1e-5, "the worlds agree on the player");
     assert!(hero.position.x > 5.0, "the player ran right");
+    assert!(hero.position.y.abs() < 1e-3, "the player stands on the floor, y = {}", hero.position.y);
     assert!((nova_cam - cam.transform.translation).length() < 1e-5, "the worlds agree on the camera");
     println!("basic_3d ok");
 }

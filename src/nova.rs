@@ -149,6 +149,177 @@ impl NovaScene {
     }
 }
 
+/// A ray hit on a scene cube.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RayHit {
+    /// The cube that was hit.
+    pub entity: Entity,
+    /// Distance along the ray (the ray direction must be normalised for this to be a length).
+    pub distance: f32,
+    /// World-space surface normal at the hit.
+    pub normal: Vec3,
+}
+
+impl NovaScene {
+    /// The nearest cube hit by the ray `origin + t * dir`, for `0 <= t <= max_len`. Cubes are the unit cube
+    /// under each entity's world matrix, so scaled and rotated cubes are handled. `dir` should be normalised.
+    pub fn raycast(&self, origin: Vec3, dir: Vec3, max_len: f32) -> Option<RayHit> {
+        self.raycast_except(origin, dir, max_len, None)
+    }
+
+    /// Like [`Self::raycast`], but ignores `ignore`. A character probing for ground must skip its own
+    /// cube, or a ray that starts on that cube's face reports a hit at distance zero.
+    pub fn raycast_except(
+        &self,
+        origin: Vec3,
+        dir: Vec3,
+        max_len: f32,
+        ignore: Option<Entity>,
+    ) -> Option<RayHit> {
+        let mut best: Option<RayHit> = None;
+        for (entity, mesh, world) in self.world.query_2::<Mesh, GlobalTransform>() {
+            if mesh.kind != MeshKind::Cube || Some(entity) == ignore {
+                continue;
+            }
+            let inverse = world.0.inverse();
+            let local_origin = inverse.transform_point3(to_nova_vec3(origin));
+            let local_dir = inverse.transform_vector3(to_nova_vec3(dir));
+            let Some((t, axis)) = ray_unit_cube(local_origin, local_dir) else {
+                continue;
+            };
+            if t < 0.0 || t > max_len || best.is_some_and(|b| b.distance <= t) {
+                continue;
+            }
+            let mut local_normal = NovaVec3::ZERO;
+            local_normal[axis] = if local_dir[axis] > 0.0 { -1.0 } else { 1.0 };
+            let normal = world.0.inverse().transpose().transform_vector3(local_normal).normalize_or_zero();
+            best = Some(RayHit { entity, distance: t, normal: from_nova_vec3(normal) });
+        }
+        best
+    }
+
+    /// The ground directly below `position`: a downward ray from just above it. Returns the hit height and
+    /// normal, in the form the character's ground check expects.
+    pub fn ground_below(&self, position: Vec3) -> Option<crate::character::GroundHit> {
+        self.ground_below_except(position, None)
+    }
+
+    /// [`Self::ground_below`], ignoring `ignore` (normally the character's own entity).
+    pub fn ground_below_except(
+        &self,
+        position: Vec3,
+        ignore: Option<Entity>,
+    ) -> Option<crate::character::GroundHit> {
+        let origin = position + Vec3::new(0.0, 0.5, 0.0);
+        let hit = self.raycast_except(origin, Vec3::new(0.0, -1.0, 0.0), 10_000.0, ignore)?;
+        Some(crate::character::GroundHit { height: origin.y - hit.distance, normal: hit.normal })
+    }
+}
+
+/// Entry distance and the axis it enters through, for a ray against the cube `[-0.5, 0.5]^3`.
+/// Returns `None` on a miss, and also when the ray starts inside the cube (there is no entry face ahead).
+fn ray_unit_cube(origin: NovaVec3, dir: NovaVec3) -> Option<(f32, usize)> {
+    let mut t_near = f32::NEG_INFINITY;
+    let mut t_far = f32::INFINITY;
+    let mut entry_axis = 0;
+    for axis in 0..3 {
+        let (o, d) = (origin[axis], dir[axis]);
+        if d.abs() < 1e-9 {
+            if o < -0.5 || o > 0.5 {
+                return None;
+            }
+            continue;
+        }
+        let t1 = (-0.5 - o) / d;
+        let t2 = (0.5 - o) / d;
+        let (lo, hi) = if t1 < t2 { (t1, t2) } else { (t2, t1) };
+        if lo > t_near {
+            t_near = lo;
+            entry_axis = axis;
+        }
+        t_far = t_far.min(hi);
+        if t_near > t_far {
+            return None;
+        }
+    }
+    if t_far < 0.0 {
+        return None;
+    }
+    if t_near < 0.0 {
+        return None;
+    }
+    Some((t_near, entry_axis))
+}
+
+#[cfg(test)]
+mod raycast_tests {
+    use super::*;
+    use crate::camera::resolve_collision;
+
+    fn cube_at(scene: &mut NovaScene, centre: Vec3, scale: Vec3) -> Entity {
+        scene.spawn_cube(Transform { translation: centre, scale, ..Transform::default() })
+    }
+
+    #[test]
+    fn ray_hits_the_near_face_of_a_cube_with_its_normal() {
+        let mut scene = NovaScene::new();
+        let e = cube_at(&mut scene, Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0));
+        let hit = scene.raycast(Vec3::new(0.0, 0.0, 5.0), Vec3::new(0.0, 0.0, -1.0), 100.0).unwrap();
+        assert_eq!(hit.entity, e);
+        assert!((hit.distance - 4.5).abs() < 1e-4);
+        assert!((hit.normal - Vec3::Z).length() < 1e-4);
+        assert!(
+            scene.raycast(Vec3::new(0.0, 0.0, 5.0), Vec3::new(0.0, 0.0, -1.0), 4.0).is_none(),
+            "beyond max_len"
+        );
+        assert!(
+            scene.raycast(Vec3::new(0.0, 5.0, 5.0), Vec3::new(0.0, 0.0, -1.0), 100.0).is_none(),
+            "a miss"
+        );
+    }
+
+    #[test]
+    fn scaled_cubes_use_their_world_size() {
+        let mut scene = NovaScene::new();
+        cube_at(&mut scene, Vec3::ZERO, Vec3::new(4.0, 1.0, 1.0));
+        let hit = scene.raycast(Vec3::new(10.0, 0.0, 0.0), Vec3::new(-1.0, 0.0, 0.0), 100.0).unwrap();
+        assert!((hit.distance - 8.0).abs() < 1e-4, "front face at x = 2");
+    }
+
+    #[test]
+    fn ground_probe_finds_the_top_of_the_floor() {
+        let mut scene = NovaScene::new();
+        cube_at(&mut scene, Vec3::new(0.0, -0.5, 0.0), Vec3::new(10.0, 1.0, 10.0));
+        let ground = scene.ground_below(Vec3::new(1.0, 3.0, 2.0)).expect("the floor is below");
+        assert!(ground.height.abs() < 1e-4, "floor top is at y = 0, got {}", ground.height);
+        assert!((ground.normal - Vec3::Y).length() < 1e-4);
+    }
+
+    #[test]
+    fn probe_ignores_the_characters_own_cube() {
+        let mut scene = NovaScene::new();
+        cube_at(&mut scene, Vec3::new(0.0, -0.5, 0.0), Vec3::new(10.0, 1.0, 10.0));
+        let me = cube_at(&mut scene, Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0));
+        let ground = scene.ground_below_except(Vec3::ZERO, Some(me)).expect("the floor, not the body");
+        assert!(ground.height.abs() < 1e-4, "got {}", ground.height);
+    }
+
+    #[test]
+    fn camera_is_pulled_in_front_of_a_wall() {
+        let mut scene = NovaScene::new();
+        cube_at(&mut scene, Vec3::new(0.0, 0.0, 3.0), Vec3::new(1.0, 1.0, 1.0));
+        let pivot = Vec3::ZERO;
+        let desired = Vec3::new(0.0, 0.0, 5.0);
+        let pulled =
+            resolve_collision(pivot, desired, 0.5, |o, d, max| scene.raycast(o, d, max).map(|h| h.distance));
+        assert!(
+            (pulled.z - 2.0).abs() < 1e-4,
+            "stops at the wall face (2.5) minus the margin, got {}",
+            pulled.z
+        );
+    }
+}
+
 impl Default for NovaScene {
     fn default() -> Self {
         Self::new()

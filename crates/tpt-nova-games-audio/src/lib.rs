@@ -506,6 +506,9 @@ impl StreamPlayer {
     }
 }
 
+#[cfg(feature = "codecs")]
+pub mod codec;
+
 #[cfg(test)]
 mod stream_player_tests {
     use super::*;

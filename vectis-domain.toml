@@ -14,9 +14,10 @@ events = "schemas/events.nova.json"
 directory = "drivers"
 
 [assets]
-# Importers are declared but not implemented yet (TODO.md Phase 9). Populate when they land:
-# importers = ["texture", "audio", "animation", "font", "scene"]
-importers = []
+# Importers in src/vectis.rs (feature `vectis`). Texture (binary PPM), font (TrueType / OpenType) and
+# animation (text source, `.anim`) are always available. Audio (WAV) needs feature `codecs`; scene (RON, validated
+# by tpt-nova-scene) needs feature `nova`.
+importers = ["texture", "audio", "font", "animation", "scene"]
 
 [compatibility]
 # Locked decision in TODO.md: target nova 0.1.x (spec's 0.4-0.6 range is a future target).

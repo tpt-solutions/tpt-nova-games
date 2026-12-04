@@ -1783,7 +1783,7 @@ checksum = "5d99f8c9a7727884afe522e9bd5edbfc91a3312b36a77b5fb8926e4c31a41801"
 [[package]]
 name = "tpt-av-audio-io"
 version = "0.1.0"
-source = "git+https://github.com/tpt-solutions/tpt-audio?rev=7268ccbb350b0f5dc77f71906cbe6cc5d59e1af5#7268ccbb350b0f5dc77f71906cbe6cc5d59e1af5"
+source = "git+https://github.com/tpt-solutions/tpt-audio?rev=a0351fd1505fa98170a8d4819b0c353d9df5b011#a0351fd1505fa98170a8d4819b0c353d9df5b011"
 dependencies = [
  "serde",
  "serde_json",
@@ -1794,7 +1794,7 @@ dependencies = [
 [[package]]
 name = "tpt-av-audio-utils"
 version = "0.1.0"
-source = "git+https://github.com/tpt-solutions/tpt-audio?rev=7268ccbb350b0f5dc77f71906cbe6cc5d59e1af5#7268ccbb350b0f5dc77f71906cbe6cc5d59e1af5"
+source = "git+https://github.com/tpt-solutions/tpt-audio?rev=a0351fd1505fa98170a8d4819b0c353d9df5b011#a0351fd1505fa98170a8d4819b0c353d9df5b011"
 
 [[package]]
 name = "tpt-dsp-core"

@@ -102,6 +102,12 @@ jobs:
           path: tpt-vectis
       - name: Place tpt-vectis beside the workspace (Cargo path is ../tpt-vectis)
         run: cp -r "$GITHUB_WORKSPACE/tpt-vectis" "$GITHUB_WORKSPACE/../tpt-vectis"
-      - uses: EmbarkStudios/cargo-deny-action@v2
+      # Run cargo-deny natively rather than via EmbarkStudios/cargo-deny-action: that action runs in a
+      # container that mounts only the workspace, so the sibling path deps (../../../tpt-media) would not
+      # resolve. On the runner host they sit beside the workspace where the steps above put them.
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: taiki-e/install-action@v2
         with:
-          command: check licenses
+          tool: cargo-deny
+      - name: Check licenses
+        run: cargo deny check licenses

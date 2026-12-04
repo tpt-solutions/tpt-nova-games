@@ -13,13 +13,13 @@ categories = ["game-development", "multimedia::audio"]
 [features]
 default = []
 # Real playback via tpt-audio's OS backends (WASAPI on Windows, PipeWire on Linux). Git dependency,
-# pinned to a commit. Compiles everywhere; no output on macOS yet.
+# pinned to a commit. Linux and Windows backends; no output on macOS yet.
 audio-out = ["dep:tpt-av-audio-io"]
 # Decoding through tpt-media (path dependency on the sibling checkout at ../tpt-media).
 codecs = ["dep:tpt-media-io"]
 
 [dependencies]
-tpt-av-audio-io = { git = "https://github.com/tpt-solutions/tpt-audio", rev = "7268ccbb350b0f5dc77f71906cbe6cc5d59e1af5", optional = true }
+tpt-av-audio-io = { git = "https://github.com/tpt-solutions/tpt-audio", rev = "a0351fd1505fa98170a8d4819b0c353d9df5b011", optional = true }
 tpt-nova-games-math = { path = "../tpt-nova-games-math" }
 tpt-nova-games-drivers = { path = "../tpt-nova-games-drivers" }
 tpt-media-io = { path = "../../../tpt-media/crates/tpt-media-io", optional = true }

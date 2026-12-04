@@ -24,6 +24,20 @@ jobs:
           path: tpt-nova
       - name: Place tpt-nova beside the workspace (Cargo path is ../tpt-nova)
         run: cp -r "$GITHUB_WORKSPACE/tpt-nova" "$GITHUB_WORKSPACE/../tpt-nova"
+      - name: Check out tpt-media (path dependency of the codecs feature)
+        uses: actions/checkout@v4
+        with:
+          repository: tpt-solutions/tpt-media
+          path: tpt-media
+      - name: Place tpt-media beside the workspace (Cargo path is ../../../tpt-media)
+        run: cp -r "$GITHUB_WORKSPACE/tpt-media" "$GITHUB_WORKSPACE/../tpt-media"
+      - name: Check out tpt-vectis (path dependency of the vectis features)
+        uses: actions/checkout@v4
+        with:
+          repository: tpt-solutions/tpt-vectis
+          path: tpt-vectis
+      - name: Place tpt-vectis beside the workspace (Cargo path is ../tpt-vectis)
+        run: cp -r "$GITHUB_WORKSPACE/tpt-vectis" "$GITHUB_WORKSPACE/../tpt-vectis"
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -60,6 +74,20 @@ jobs:
           path: tpt-nova
       - name: Place tpt-nova beside the workspace (Cargo path is ../tpt-nova)
         run: cp -r "$GITHUB_WORKSPACE/tpt-nova" "$GITHUB_WORKSPACE/../tpt-nova"
+      - name: Check out tpt-media (path dependency of the codecs feature)
+        uses: actions/checkout@v4
+        with:
+          repository: tpt-solutions/tpt-media
+          path: tpt-media
+      - name: Place tpt-media beside the workspace (Cargo path is ../../../tpt-media)
+        run: cp -r "$GITHUB_WORKSPACE/tpt-media" "$GITHUB_WORKSPACE/../tpt-media"
+      - name: Check out tpt-vectis (path dependency of the vectis features)
+        uses: actions/checkout@v4
+        with:
+          repository: tpt-solutions/tpt-vectis
+          path: tpt-vectis
+      - name: Place tpt-vectis beside the workspace (Cargo path is ../tpt-vectis)
+        run: cp -r "$GITHUB_WORKSPACE/tpt-vectis" "$GITHUB_WORKSPACE/../tpt-vectis"
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check licenses

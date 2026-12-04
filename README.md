@@ -17,17 +17,17 @@ Every crate starts with `tpt-nova-games-`. The root facade is `tpt-nova-games`.
 
 | Crate | Role |
 |---|---|
-| `tpt-nova-games` | Facade: re-exports and `prelude` |
-| `tpt-nova-games-math` | Vectors, quaternions, transforms, matrices, colour, deterministic RNG |
-| `tpt-nova-games-drivers` | `Driver<C>` trait and `DriverRegistry` (register / swap / run-or-fallback) |
+| `tpt-nova-games` | Facade: re-exports, `prelude`, `App` plugin host, and the optional bridges |
+| `tpt-nova-games-math` | Vectors, quaternions, transforms, matrices, colour, `Aabb`, deterministic RNG |
+| `tpt-nova-games-drivers` | `Driver<C>` trait, `DriverRegistry` (register / swap / run-or-fallback), `Plugin` |
 | `tpt-nova-games-loop` | Fixed, variable and semi-fixed timing; pause; time scale; frame limiting |
-| `tpt-nova-games-input` | Device state, platform-neutral events, action mapping, buffering, replay, device drivers |
+| `tpt-nova-games-input` | Device state, platform-neutral events, action mapping, buffering, replay, device drivers, optional gilrs backend |
 | `tpt-nova-games-camera` | Projection, controller modes, damping, collision, shake, transitions, split-screen |
 | `tpt-nova-games-character` | Character controller, health and damage, inventory, triggers, quests |
-| `tpt-nova-games-audio` | Listener and sources, attenuation, panning, Doppler, occlusion, zones, streaming |
+| `tpt-nova-games-audio` | Listener and sources, attenuation, panning, Doppler, occlusion, zones, streaming; optional WAV decoding and output |
 | `tpt-nova-games-animation` | Skeletons, clips, blending, events, morph targets, two-bone IK, look-at |
 | `tpt-nova-games-ui` | Element tree, layout, interaction and focus, theming, declarative text format, draw list |
-| `tpt-nova-games-multiplayer` | Replication, binary snapshots, prediction, reconciliation, interpolation, lag compensation |
+| `tpt-nova-games-multiplayer` | Replication, binary snapshots, prediction, reconciliation, interpolation, lag compensation, TCP transport |
 
 ```text
 tpt-nova-games (facade)
@@ -40,6 +40,38 @@ tpt-nova-games (facade)
  ├─ ui             │
  └─ multiplayer ───┘
 ```
+
+## Features
+
+The facade has optional features. Without any of them, the crates build with no sibling checkouts.
+
+| Feature | Effect |
+|---|---|
+| `nova` | Bridge to tpt-nova's ECS (`src/nova.rs`). Needs the sibling checkout `../tpt-nova` |
+| `nova-input` | Keyboard and mouse state from `tpt-nova-input`, bridged into the input layer (implies `nova`) |
+| `render` | Composites UI onto frames through `tpt-nova-render` (wgpu). Needs a GPU at run time (implies `nova`) |
+| `text` | Rasterises TrueType and OpenType fonts for UI text with `fontdue`. Fonts are loaded at run time (implies `render`) |
+| `vectis` | Vectis importers for texture, audio, font, animation and scene (`src/vectis.rs`) |
+| `vectis-build` | Runs the Vectis build pipeline with these importers (implies `vectis`) |
+| `audio-out` | Real playback through `tpt-audio`'s OS backends (WASAPI on Windows, PipeWire on Linux) |
+| `codecs` | WAV decoding through `tpt-media` |
+
+## Examples
+
+Run with `cargo run --example <name>`. Examples that need a feature say so in their `required-features`.
+
+| Example | Needs | What it shows |
+|---|---|---|
+| `headless_sim` | none | Fixed-step simulation with a deterministic replay check |
+| `mini_game` | none | Small game loop built from the subsystems |
+| `my-game` | none | Game laid out as in spec section 7: `systems/`, `drivers/`, `assets/`, `schemas/` |
+| `basic_3d` | `nova` | 3D scene on tpt-nova's ECS |
+| `render_3d` | `render` | Offscreen GPU render (needs a GPU) |
+| `animated_3d` | `render` | Animated skeleton rendering |
+| `ui_overlay` | `render`, `text` | UI drawn over a rendered frame |
+| `play_tone` | `audio-out` | Plays a generated tone on the output device |
+| `play_wav` | `audio-out`, `codecs` | Decodes and plays a WAV file |
+| `vectis_build` | `vectis-build`, `codecs` | Runs the Vectis asset build with this crate's importers |
 
 ## Quick start
 
@@ -61,12 +93,14 @@ for _ in 0..report.fixed_steps {
 
 ## Design notes
 
-- **No Apache-only dependencies.** The crates currently depend only on each other, so the dependency
-  graph is trivially within policy. `cargo deny check licenses` enforces the allow-list in `deny.toml`.
+- **Few dependencies.** The core crates depend only on each other. External crates appear only behind
+  the optional features above. `cargo deny check licenses` enforces the allow-list in `deny.toml`,
+  which rejects copyleft licenses.
 - **Drivers everywhere.** Each subsystem's variable behaviour is a `Driver<C>`. Systems use
   `DriverRegistry::run_or`, so a missing driver falls back to built-in logic. Drivers can be swapped at runtime.
-- **Platform-neutral.** Backends (evdev, gilrs, cpal, a socket transport) translate into this crate's
-  types. They are not included yet.
+- **Platform-neutral core.** The crates work on plain data and the input layer defines its own event
+  types. Backends translate into those types: gilrs for gamepads, `nova-input` for keyboard and mouse,
+  `tpt-audio` for output, and `std::net` for the TCP transport.
 - **Deterministic where it matters.** The loop, character, camera shake, and replay paths are
   deterministic for the same inputs.
 
@@ -75,7 +109,10 @@ for _ in 0..report.fixed_steps {
 - `cargo fmt --all -- --check`
 - `cargo clippy --workspace --all-targets -- -D warnings`
 - `cargo test --workspace`
+- `cargo test --workspace --features nova` (needs `../tpt-nova`)
+- `cargo test -p tpt-nova-games-audio --features audio-out`
 - `bash scripts/check-naming.sh` checks the crate naming rule.
 - `cargo deny check licenses`
 
-CI runs these on Linux, Windows and macOS: see [.github/workflows/ci.yml](.github/workflows/ci.yml).
+CI runs these on Linux, Windows and macOS, with the `nova` and `render` checks covered as described in
+[.github/workflows/ci.yml](.github/workflows/ci.yml). It checks out `tpt-nova` beside this repository.

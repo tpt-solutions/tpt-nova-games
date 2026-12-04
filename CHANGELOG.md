@@ -27,3 +27,24 @@ All notable changes to this project are documented here. The format follows
 - `examples/headless_sim.rs`: fixed-step sample with a deterministic replay check.
 - `vectis-domain.toml`, `schemas/*.nova.json`, `drivers/`, `docs/DRIVERS.md`.
 - CI workflow, `deny.toml`, `scripts/check-naming.sh`.
+- Per-crate `README.md` and `CHANGELOG.md` for all ten `tpt-nova-games-*` crates.
+- Optional `nova` feature: bridge to tpt-nova's ECS (`src/nova.rs`), with the `basic_3d` example.
+- Optional `nova-input` feature: keyboard and mouse state from `tpt-nova-input` (`src/nova_input.rs`).
+- Optional `render` feature: UI compositing onto rendered frames (`src/render_ui.rs`), with the
+  `render_3d` and `animated_3d` examples.
+- Optional `text` feature: TrueType and OpenType rasterising for UI text through `fontdue`, with the
+  `ui_overlay` example.
+- Optional `vectis` and `vectis-build` features: texture, audio, font, animation and scene importers
+  (`src/vectis.rs`), and the `vectis_build` example.
+- `tpt-nova-games-audio` features `audio-out` (WASAPI and PipeWire playback, `play_tone` example) and
+  `codecs` (WAV decoding, `play_wav` example).
+- `examples/my-game/`: a game laid out as in spec section 7, which runs and asserts its own result.
+- `mini_game` example.
+- Rustdoc for every public item; `#![warn(missing_docs)]` in each crate.
+
+### Changed
+- `CONTRIBUTING.md` now accepts contributions through GitHub issues only.
+- README: documents the optional features, the examples and the CI coverage.
+
+### Removed
+- `SECURITY.md`.

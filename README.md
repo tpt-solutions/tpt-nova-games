@@ -114,5 +114,8 @@ for _ in 0..report.fixed_steps {
 - `bash scripts/check-naming.sh` checks the crate naming rule.
 - `cargo deny check licenses`
 
-CI runs these on Linux, Windows and macOS, with the `nova` and `render` checks covered as described in
-[.github/workflows/ci.yml](.github/workflows/ci.yml). It checks out `tpt-nova` beside this repository.
+CI runs the build, test, clippy and naming checks on Linux, Windows and macOS. The `nova` tests, the
+`audio-out` tests and the `headless_sim` example run on all three. The `render` feature is only
+compile-checked on Windows, because `render_3d` needs a GPU. The `cargo deny` licence check runs on
+Linux. CI checks out `tpt-nova`, `tpt-media`, `tpt-dsp` and `tpt-vectis` beside this repository. See
+[.github/workflows/ci.yml](.github/workflows/ci.yml).

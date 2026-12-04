@@ -45,6 +45,10 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 - `CONTRIBUTING.md` now accepts contributions through GitHub issues only.
 - README: documents the optional features, the examples and the CI coverage.
+- CI: checks out `tpt-nova`, `tpt-media`, `tpt-dsp` and `tpt-vectis` beside the workspace, so the
+  `nova`, `codecs` and `vectis` features build in CI. Runs the `nova` tests and `basic_3d`, the
+  `audio-out` tests, and a `render` compile check on Windows. The `cargo deny` job checks out the same
+  siblings.
 
 ### Removed
 - `SECURITY.md`.

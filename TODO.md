@@ -7,7 +7,7 @@ Order is by dependency, not by spec numbering.
 
 ## Decisions (locked)
 - [x] Dual license MIT OR Apache-2.0 (LICENSE-MIT, LICENSE-APACHE added)
-- [x] Layer on top of existing `nova-input`, `nova-audio`, `nova-anim`, `nova-ui` (no reimplementation)
+- [x] Layer on top of existing tpt-nova crates (`tpt-nova-input` via the `nova-input` feature, `tpt-audio` for output, local animation and UI modules; no reimplementation of tpt-nova's ECS or render)
 - [x] Physics via `nova-physics` behind a thin abstraction (`tpt-kinetix` does not exist yet)
 - [x] Local Driver trait/registry shim (`tpt-nova-drivers` does not exist yet)
 - [x] Target nova `>=0.1.0,<0.2.0` (spec's `>=0.4.0,<0.6.0` is a future target)
@@ -156,3 +156,37 @@ Order is by dependency, not by spec numbering.
 - [x] `cargo deny check licenses` passes under the dual-license policy
 - [ ] 60+ FPS on modest Linux hardware (benchmark)  — measured on this Windows GPU: about 0.5-0.6 ms per 640x360 offscreen frame with readback (small scene); Linux hardware not measured
 - [ ] Linux-first, builds/tests pass on Windows and macOS  — verified on Windows; Linux and macOS run only in CI, not yet seen
+
+## Phase 11: Review follow-ups (2026-12-25)
+Found by a repo review. Security policy is tracked separately and is not in this list.
+
+### Docs and stale comments
+- [x] README quick start compiles as a doctest  — `readme_doctests` in `src/lib.rs` includes the README under `cfg(doctest)`; the samples pass in `cargo test --doc`. (The original snippet was not broken: rustdoc wraps statement-only blocks in `main`. The value is that it now stays checked.)
+- [x] `tpt-nova-games-multiplayer/src/lib.rs`: the TCP transport is named and its lack of authentication and encryption is stated
+- [x] `tpt-nova-games-math/src/lib.rs`: the "swap for tpt-math" note now says the crate is kept local on purpose
+- [x] TODO.md "Decisions" section: the nova-audio / nova-anim / nova-ui line now names tpt-audio and the local modules
+- [x] README: "Which crate do I need?" table
+
+### CI and build
+- [x] Pin the sibling checkouts (`tpt-nova`, `tpt-media`, `tpt-dsp`, `tpt-vectis`) to a commit SHA, not the default branch  — `ref:` in both jobs of `ci.yml`, set to the remote HEAD that CI was already fetching. The local `tpt-dsp` checkout is on a different commit (`48a3057`), so local and CI builds of the `codecs` path can differ until someone checks which is intended.
+- [x] `cargo doc --workspace --no-deps` with `RUSTDOCFLAGS=-D warnings` in CI, on Linux  — passes locally
+- [ ] MSRV job: build with Rust 1.75 (`rust-version` in Cargo.toml is not tested today)  — blocked: `cargo +1.75.0 test --workspace` fails to resolve `tpt-dsp-io` through the sibling `tpt-media` workspace. The job needs the sibling checkout steps and a fix in that resolution first.
+- [x] Dependabot for `cargo` and `github-actions`  — `.github/dependabot.yml`
+- [ ] Criterion bench for the frame-time item in Phase 10, run in CI on a schedule
+
+### Developer experience
+- [x] `cargo xtask check` (fmt, clippy, test, rustdoc, naming, deny) so Windows contributors need no bash  — `xtask/` workspace member, alias in `.cargo/config.toml`; all gates pass locally. `scripts/check-naming.sh` is kept for CI.
+- [x] Issue templates (bug, feature) under `.github/ISSUE_TEMPLATE/`; CI and licence badges in the README  — docs.rs badge waits until the crates are published
+- [ ] Example ladder, each under ~80 lines and built in CI: `01_loop`, `02_input_map`, `03_driver_swap`, `04_loopback_multiplayer`, `05_ui_menu`
+- [ ] Published rustdoc on GitHub Pages
+
+### Decisions needed from the maintainer
+- [ ] CONTRIBUTING.md says "do not open pull requests". Decide whether to accept PRs (a small guide would follow if yes)
+- [ ] Publish to crates.io: path dependencies need a version to publish, so the optional `../tpt-*` deps must become versioned or be removed from the published manifest
+- [ ] Template repo (`cargo-generate`): a separate repository, which needs to be created
+
+### Ideas (not scheduled)
+- [ ] Multiplayer desync detector: hash state each tick, report the first tick where peers diverge
+- [ ] Replay files as bug reports: record input to a `.replay` file, attach it to an issue, and turn it into a regression test
+- [ ] Dev overlay that lists registered drivers and swaps them live
+- [ ] Driver packs: feel presets for character and camera as separate crates

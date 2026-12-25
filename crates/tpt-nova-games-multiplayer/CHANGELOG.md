@@ -18,3 +18,8 @@ All notable changes to `tpt-nova-games-multiplayer` are documented here. The for
 - `Server::tick` for the authoritative simulation step.
 - `net::TcpTransport` over `std::net`, with length-prefixed frames and a 1 MiB frame limit.
 - `MultiplayerPlugin` for the default drivers.
+
+### Changed
+- Crate docs name `net::TcpTransport` as the socket transport. The old note that it would come later is
+  removed.
+- The TCP transport is documented as unauthenticated and unencrypted, in the crate docs and the README.

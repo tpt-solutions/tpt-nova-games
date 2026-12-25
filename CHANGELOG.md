@@ -41,6 +41,14 @@ All notable changes to this project are documented here. The format follows
 - `examples/my-game/`: a game laid out as in spec section 7, which runs and asserts its own result.
 - `mini_game` example.
 - Rustdoc for every public item; `#![warn(missing_docs)]` in each crate.
+- README code samples run as doctests (`readme_doctests` in `src/lib.rs`), so they stay compilable.
+- README: a "Which crate do I need?" table, and CI and licence badges.
+- `cargo xtask check`: a dependency-free workspace task that runs fmt, clippy, tests, rustdoc, the
+  naming rule and `cargo deny` (when installed). It runs without bash. The alias is in
+  `.cargo/config.toml`.
+- CI: rustdoc with warnings as errors on Linux.
+- Dependabot for Cargo and GitHub Actions dependencies, weekly (`.github/dependabot.yml`).
+- Issue templates for bugs and feature requests (`.github/ISSUE_TEMPLATE/`). Blank issues are off.
 
 ### Changed
 - `CONTRIBUTING.md` now accepts contributions through GitHub issues only.
@@ -49,6 +57,12 @@ All notable changes to this project are documented here. The format follows
   `nova`, `codecs` and `vectis` features build in CI. Runs the `nova` tests and `basic_3d`, the
   `audio-out` tests, and a `render` compile check on Windows. The `cargo deny` job checks out the same
   siblings.
+- CI: the four sibling checkouts are pinned to commit SHAs (`ref:`), so an upstream change cannot break
+  this repository's builds without a deliberate update.
+- Crate docs: the math crate no longer says it will be swapped for `tpt-math`. The multiplayer crate
+  names its TCP transport and states that it is unauthenticated and unencrypted.
+- `Cargo.lock` regenerated to include the `xtask` member and the resolved optional sibling dependencies.
+- README: the Development section lists the new commands. The CI coverage text matches the workflow.
 
 ### Removed
 - `SECURITY.md`.

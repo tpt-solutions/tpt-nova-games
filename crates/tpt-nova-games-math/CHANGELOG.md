@@ -18,3 +18,7 @@ All notable changes to `tpt-nova-games-math` are documented here. The format fol
 - `Aabb` with construction from centre and half extents, and point containment.
 - `Rng`, a deterministic SplitMix64 generator with integer and float output.
 - Scalar helpers `lerp`, `clamp01` and `smoothstep`.
+
+### Changed
+- Crate docs no longer say the crate will be swapped for `tpt-math`. The decision to keep it local
+  is recorded in TODO.md.

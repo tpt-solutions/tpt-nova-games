@@ -51,8 +51,9 @@ let facing = turn.rotate(Vec3::X).normalize_or_zero();
   `orthographic_rh`, `look_at_rh`).
 - **Deterministic RNG.** `Rng` is a SplitMix64 generator. Given the same seed it produces the same
   stream on every platform, which the replay and networking code relies on.
-- **Swappable later.** The crate is a stand-in for a shared math crate. The planned replacement is
-  tracked in the repository's [TODO.md](https://github.com/tpt-solutions/tpt-nova-games/blob/master/TODO.md).
+- **Kept local on purpose.** The crate does not depend on a shared math crate such as `tpt-math`. The
+  decision and its reasons are recorded in the repository's
+  [TODO.md](https://github.com/tpt-solutions/tpt-nova-games/blob/master/TODO.md).
 
 ## Dependencies
 

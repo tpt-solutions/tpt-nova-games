@@ -104,6 +104,9 @@ for (_sender, bytes) in server.drain(0) {
   than the last one it holds.
 - **TCP uses blocking writes and brief non-blocking reads.** `Transport::drain` never stalls a frame.
   Socket errors are recorded and can be read with `take_errors`.
+- **The TCP transport is not secure.** It has no authentication and no encryption, and a peer names
+  itself with the `PeerId` it sends first. Use it on trusted networks, or put it behind a tunnel or
+  VPN. Do not expose it to the open internet.
 
 ## Dependencies
 

@@ -1,5 +1,8 @@
 # tpt-nova-games
 
+[![CI](https://github.com/tpt-solutions/tpt-nova-games/actions/workflows/ci.yml/badge.svg)](https://github.com/tpt-solutions/tpt-nova-games/actions/workflows/ci.yml)
+![Licence](https://img.shields.io/badge/licence-MIT%20OR%20Apache--2.0-blue)
+
 Game domain extension for [tpt-nova](../tpt-nova). It adds the game-specific components, systems
 and hot-swappable drivers that a game needs on top of the Nova runtime. It is a library, not an
 engine. Rendering, physics and asset import live in other crates.
@@ -40,6 +43,23 @@ tpt-nova-games (facade)
  ├─ ui             │
  └─ multiplayer ───┘
 ```
+
+### Which crate do I need?
+
+Depend on the facade for everything, or on one crate for only what you use. Every subsystem crate
+depends on `tpt-nova-games-drivers` and `tpt-nova-games-math`, so Cargo pulls those in for you.
+
+| I want to… | Depend on |
+|---|---|
+| Run a fixed-step simulation with replay | `tpt-nova-games-loop` |
+| Map keys and gamepads to actions, record input | `tpt-nova-games-input` |
+| Add a camera with follow, shake and split-screen | `tpt-nova-games-camera` |
+| Add a character controller, health, inventory, quests | `tpt-nova-games-character` |
+| Mix 3D audio with panning and attenuation | `tpt-nova-games-audio` |
+| Blend skeletal animation and run IK | `tpt-nova-games-animation` |
+| Lay out a UI tree with theming and focus | `tpt-nova-games-ui` |
+| Sync entities over the network with prediction | `tpt-nova-games-multiplayer` |
+| Use all of the above with the `App` host and Vectis importers | `tpt-nova-games` (facade) |
 
 ## Features
 
@@ -106,16 +126,27 @@ for _ in 0..report.fixed_steps {
 
 ## Development
 
+- `cargo xtask check` runs every gate below in one command, and needs no bash. `cargo-deny` is skipped
+  with a note if it is not installed.
 - `cargo fmt --all -- --check`
 - `cargo clippy --workspace --all-targets -- -D warnings`
-- `cargo test --workspace`
+- `cargo test --workspace` (includes the README code samples as doctests)
+- `cargo doc --workspace --no-deps` with `RUSTDOCFLAGS="-D warnings"`
 - `cargo test --workspace --features nova` (needs `../tpt-nova`)
 - `cargo test -p tpt-nova-games-audio --features audio-out`
-- `bash scripts/check-naming.sh` checks the crate naming rule.
+- `bash scripts/check-naming.sh` checks the crate naming rule (`cargo xtask check` does the same in Rust).
 - `cargo deny check licenses`
 
-CI runs the build, test, clippy and naming checks on Linux, Windows and macOS. The `nova` tests, the
-`audio-out` tests and the `headless_sim` example run on all three. The `render` feature is only
-compile-checked on Windows, because `render_3d` needs a GPU. The `cargo deny` licence check runs on
-Linux. CI checks out `tpt-nova`, `tpt-media`, `tpt-dsp` and `tpt-vectis` beside this repository. See
-[.github/workflows/ci.yml](.github/workflows/ci.yml).
+CI runs the build, test and clippy checks on Linux, Windows and macOS. The `nova` tests, the
+`audio-out` tests and the `headless_sim` example run on all three. Formatting, the naming rule and
+rustdoc run on Linux only. The `render` feature is only compile-checked on Windows, because
+`render_3d` needs a GPU. The `cargo deny` licence check runs on Linux. CI checks out `tpt-nova`,
+`tpt-media`, `tpt-dsp` and `tpt-vectis` beside this repository, each pinned to a commit SHA in
+[.github/workflows/ci.yml](.github/workflows/ci.yml). Update a pin deliberately, and test the change.
+
+Dependabot checks Cargo and GitHub Actions dependencies each week.
+
+## Contributing
+
+Contributions are through GitHub issues. Use the bug or feature templates. See
+[CONTRIBUTING.md](CONTRIBUTING.md).

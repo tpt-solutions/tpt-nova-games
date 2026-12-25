@@ -3,7 +3,8 @@
 //! management.
 //!
 //! The transport is an abstraction. [`InMemoryNetwork`] is provided for tests and local play.
-//! A real socket transport (license-checked, see TODO.md) implements [`Transport`] later.
+//! [`net::TcpTransport`] is the socket implementation, built on `std::net` with no dependencies.
+//! It is unauthenticated and unencrypted; see the module docs before using it over a network.
 
 #![warn(missing_docs)]
 

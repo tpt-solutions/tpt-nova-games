@@ -1,7 +1,7 @@
 //! Dependency-free math, colour and RNG primitives shared by the `tpt-nova-games-*` crates.
 //!
 //! Deliberately small: vectors, quaternions, transforms, 4x4 matrices, colours and a
-//! deterministic RNG. Swap for `tpt-math` once that path dependency is wired up (see TODO.md).
+//! deterministic RNG. It is kept local on purpose: TODO.md decided not to depend on `tpt-math`.
 
 #![warn(missing_docs)]
 

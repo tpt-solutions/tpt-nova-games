@@ -14,6 +14,11 @@
 //! assert!(report.fixed_steps <= 1);
 //! ```
 
+// The README's code samples run as doctests, so they cannot drift from the API.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+mod readme_doctests {}
+
 pub use tpt_nova_games_animation as animation;
 pub use tpt_nova_games_audio as audio;
 pub use tpt_nova_games_camera as camera;

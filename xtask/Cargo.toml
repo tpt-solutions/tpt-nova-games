@@ -1,0 +1,9 @@
+[package]
+name = "xtask"
+version = "0.0.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "Developer tasks for the tpt-nova-games workspace (not part of the library)"
+
+[dependencies]

@@ -42,6 +42,7 @@ members = [
     "crates/tpt-nova-games-animation",
     "crates/tpt-nova-games-ui",
     "crates/tpt-nova-games-multiplayer",
+    "xtask",
 ]
 
 [workspace.package]

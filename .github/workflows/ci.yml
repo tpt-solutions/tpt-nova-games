@@ -21,6 +21,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: tpt-solutions/tpt-nova
+          ref: 891b5357647ada752bebb30f416f7931e338fb94  # pinned; bump deliberately
           path: tpt-nova
       - name: Place tpt-nova beside the workspace (Cargo path is ../tpt-nova)
         run: cp -r "$GITHUB_WORKSPACE/tpt-nova" "$GITHUB_WORKSPACE/../tpt-nova"
@@ -28,6 +29,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: tpt-solutions/tpt-media
+          ref: cc608d16d06d2f33fc736f503cc85c1d9ba56df5  # pinned; bump deliberately
           path: tpt-media
       - name: Place tpt-media beside the workspace (Cargo path is ../../../tpt-media)
         run: cp -r "$GITHUB_WORKSPACE/tpt-media" "$GITHUB_WORKSPACE/../tpt-media"
@@ -35,6 +37,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: tpt-solutions/tpt-dsp
+          ref: 30bb8043cf11ba6dc5c63eeb9a95b256e6047ca3  # pinned; bump deliberately
           path: tpt-dsp
       - name: Place tpt-dsp beside the workspace (tpt-media's Cargo path is ../tpt-dsp)
         run: cp -r "$GITHUB_WORKSPACE/tpt-dsp" "$GITHUB_WORKSPACE/../tpt-dsp"
@@ -42,6 +45,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: tpt-solutions/tpt-vectis
+          ref: 3d706cd90d66b21528e6a2adb57a07ff907826c4  # pinned; bump deliberately
           path: tpt-vectis
       - name: Place tpt-vectis beside the workspace (Cargo path is ../tpt-vectis)
         run: cp -r "$GITHUB_WORKSPACE/tpt-vectis" "$GITHUB_WORKSPACE/../tpt-vectis"
@@ -53,6 +57,11 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Rustdoc (warnings are errors)
+        if: matrix.os == 'ubuntu-latest'
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --workspace --no-deps
       - name: Test
         run: cargo test --workspace
       - name: Audio output backend (NullBackend, no hardware)
@@ -78,6 +87,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: tpt-solutions/tpt-nova
+          ref: 891b5357647ada752bebb30f416f7931e338fb94  # pinned; bump deliberately
           path: tpt-nova
       - name: Place tpt-nova beside the workspace (Cargo path is ../tpt-nova)
         run: cp -r "$GITHUB_WORKSPACE/tpt-nova" "$GITHUB_WORKSPACE/../tpt-nova"
@@ -85,6 +95,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: tpt-solutions/tpt-media
+          ref: cc608d16d06d2f33fc736f503cc85c1d9ba56df5  # pinned; bump deliberately
           path: tpt-media
       - name: Place tpt-media beside the workspace (Cargo path is ../../../tpt-media)
         run: cp -r "$GITHUB_WORKSPACE/tpt-media" "$GITHUB_WORKSPACE/../tpt-media"
@@ -92,6 +103,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: tpt-solutions/tpt-dsp
+          ref: 30bb8043cf11ba6dc5c63eeb9a95b256e6047ca3  # pinned; bump deliberately
           path: tpt-dsp
       - name: Place tpt-dsp beside the workspace (tpt-media's Cargo path is ../tpt-dsp)
         run: cp -r "$GITHUB_WORKSPACE/tpt-dsp" "$GITHUB_WORKSPACE/../tpt-dsp"
@@ -99,6 +111,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: tpt-solutions/tpt-vectis
+          ref: 3d706cd90d66b21528e6a2adb57a07ff907826c4  # pinned; bump deliberately
           path: tpt-vectis
       - name: Place tpt-vectis beside the workspace (Cargo path is ../tpt-vectis)
         run: cp -r "$GITHUB_WORKSPACE/tpt-vectis" "$GITHUB_WORKSPACE/../tpt-vectis"

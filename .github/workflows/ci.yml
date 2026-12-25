@@ -16,9 +16,9 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check out tpt-nova (path dependency of the nova feature)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: tpt-solutions/tpt-nova
           ref: 891b5357647ada752bebb30f416f7931e338fb94  # pinned; bump deliberately
@@ -26,7 +26,7 @@ jobs:
       - name: Place tpt-nova beside the workspace (Cargo path is ../tpt-nova)
         run: cp -r "$GITHUB_WORKSPACE/tpt-nova" "$GITHUB_WORKSPACE/../tpt-nova"
       - name: Check out tpt-media (path dependency of the codecs feature)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: tpt-solutions/tpt-media
           ref: cc608d16d06d2f33fc736f503cc85c1d9ba56df5  # pinned; bump deliberately
@@ -34,7 +34,7 @@ jobs:
       - name: Place tpt-media beside the workspace (Cargo path is ../../../tpt-media)
         run: cp -r "$GITHUB_WORKSPACE/tpt-media" "$GITHUB_WORKSPACE/../tpt-media"
       - name: Check out tpt-dsp (path dependency of tpt-media's tpt-media-io, via ../tpt-dsp)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: tpt-solutions/tpt-dsp
           ref: 30bb8043cf11ba6dc5c63eeb9a95b256e6047ca3  # pinned; bump deliberately
@@ -42,7 +42,7 @@ jobs:
       - name: Place tpt-dsp beside the workspace (tpt-media's Cargo path is ../tpt-dsp)
         run: cp -r "$GITHUB_WORKSPACE/tpt-dsp" "$GITHUB_WORKSPACE/../tpt-dsp"
       - name: Check out tpt-vectis (path dependency of the vectis features)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: tpt-solutions/tpt-vectis
           ref: 3d706cd90d66b21528e6a2adb57a07ff907826c4  # pinned; bump deliberately
@@ -82,9 +82,9 @@ jobs:
     name: cargo deny (licenses)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check out tpt-nova (path dependency of the nova feature)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: tpt-solutions/tpt-nova
           ref: 891b5357647ada752bebb30f416f7931e338fb94  # pinned; bump deliberately
@@ -92,7 +92,7 @@ jobs:
       - name: Place tpt-nova beside the workspace (Cargo path is ../tpt-nova)
         run: cp -r "$GITHUB_WORKSPACE/tpt-nova" "$GITHUB_WORKSPACE/../tpt-nova"
       - name: Check out tpt-media (path dependency of the codecs feature)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: tpt-solutions/tpt-media
           ref: cc608d16d06d2f33fc736f503cc85c1d9ba56df5  # pinned; bump deliberately
@@ -100,7 +100,7 @@ jobs:
       - name: Place tpt-media beside the workspace (Cargo path is ../../../tpt-media)
         run: cp -r "$GITHUB_WORKSPACE/tpt-media" "$GITHUB_WORKSPACE/../tpt-media"
       - name: Check out tpt-dsp (path dependency of tpt-media's tpt-media-io, via ../tpt-dsp)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: tpt-solutions/tpt-dsp
           ref: 30bb8043cf11ba6dc5c63eeb9a95b256e6047ca3  # pinned; bump deliberately
@@ -108,7 +108,7 @@ jobs:
       - name: Place tpt-dsp beside the workspace (tpt-media's Cargo path is ../tpt-dsp)
         run: cp -r "$GITHUB_WORKSPACE/tpt-dsp" "$GITHUB_WORKSPACE/../tpt-dsp"
       - name: Check out tpt-vectis (path dependency of the vectis features)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: tpt-solutions/tpt-vectis
           ref: 3d706cd90d66b21528e6a2adb57a07ff907826c4  # pinned; bump deliberately
